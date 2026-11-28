@@ -30,13 +30,24 @@ public sealed class TrafficManager
 
         foreach (var provider in _providers)
         {
-            var states = await provider.GetTrafficAsync(bounds, cancellationToken);
-            foreach (var state in states)
+            try
             {
-                if (!merged.TryGetValue(state.Icao24, out var existing) || state.TimestampUtc > existing.TimestampUtc)
+                var states = await provider.GetTrafficAsync(bounds, cancellationToken);
+                foreach (var state in states)
                 {
-                    merged[state.Icao24] = state;
+                    if (!merged.TryGetValue(state.Icao24, out var existing) || state.TimestampUtc > existing.TimestampUtc)
+                    {
+                        merged[state.Icao24] = state;
+                    }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Continue with remaining providers if one fails or rate-limits.
             }
         }
 

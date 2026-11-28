@@ -18,8 +18,12 @@
         </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Background" Value="#2D2D30" />
-            <Setter Property="Foreground" Value="#F3F3F3" />
+            <Setter Property="Foreground" Value="#1E1E1E" />
             <Setter Property="BorderBrush" Value="#3F3F46" />
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#2D2D30" />
+            <Setter Property="Foreground" Value="#F3F3F3" />
         </Style>
         <Style TargetType="PasswordBox">
             <Setter Property="Background" Value="#252526" />
