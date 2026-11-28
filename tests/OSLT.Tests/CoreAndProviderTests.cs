@@ -83,7 +83,7 @@ public class CoreAndProviderTests
         Assert.Equal("FSLTL_A320_BAW", matcher.Match("A320", "BAW"));
         Assert.Equal("FSLTL_A320_Generic", matcher.Match("A320", "AFR"));
         Assert.Equal("FSLTL_B738_DAL", matcher.Match("B738", "UAL"));
-        Assert.Equal("Default_Fallback", matcher.Match("A388", "UAE"));
+        Assert.Equal("FSLTL_A320_Generic", matcher.Match("A388", "UAE"));
     }
 
     [Fact]

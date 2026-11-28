@@ -16,7 +16,21 @@ public sealed class ModelMatcher
         _fallbackTitle = fallbackTitle;
     }
 
-    public string Match(AircraftState aircraft) => Match(aircraft.AircraftType, aircraft.AirlineIcao);
+    public string Match(AircraftState aircraft)
+    {
+        string? airline = aircraft.AirlineIcao;
+        if (string.IsNullOrWhiteSpace(airline) &&
+            !string.IsNullOrWhiteSpace(aircraft.Callsign) &&
+            aircraft.Callsign.Length >= 3 &&
+            char.IsLetter(aircraft.Callsign[0]) &&
+            char.IsLetter(aircraft.Callsign[1]) &&
+            char.IsLetter(aircraft.Callsign[2]))
+        {
+            airline = aircraft.Callsign[..3].ToUpperInvariant();
+        }
+
+        return Match(aircraft.AircraftType, airline);
+    }
 
     public string Match(string? icaoType, string? airlineIcao)
     {
@@ -42,6 +56,15 @@ public sealed class ModelMatcher
                 return typeMatch.Title;
         }
 
-        return _fallbackTitle;
+        if (!string.IsNullOrWhiteSpace(airlineIcao))
+        {
+            var airlineMatch = _models.FirstOrDefault(m =>
+                string.Equals(m.AirlineIcao, airlineIcao, StringComparison.OrdinalIgnoreCase));
+
+            if (airlineMatch is not null)
+                return airlineMatch.Title;
+        }
+
+        return _models.FirstOrDefault()?.Title ?? _fallbackTitle;
     }
 }
