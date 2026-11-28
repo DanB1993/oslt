@@ -10,7 +10,7 @@ namespace OSLT.App;
 
 public partial class MainWindow : Window
 {
-    private readonly SimConnectTrafficInjector _injector = new();
+    private SimConnectTrafficInjector _injector = new();
     private readonly IReadOnlyList<ITrafficProvider> _providers;
     private readonly ObservableCollection<string> _logs = new();
     private TrafficManager? _trafficManager;
@@ -29,7 +29,22 @@ public partial class MainWindow : Window
         ProviderComboBox.ItemsSource = _providers;
         ProviderComboBox.SelectedIndex = 0;
 
-        AppendLog("OSLT ready. Select a provider and click 'Start Traffic' to begin.");
+        AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
+        _ = LoadInstalledModelsAsync();
+    }
+
+    private async Task LoadInstalledModelsAsync()
+    {
+        var (folderCount, modelCount, matcher) = await Task.Run(() =>
+        {
+            var folders = MsfsPathLocator.FindCommunityFolders();
+            var scanner = new AircraftCfgScanner();
+            var models = folders.SelectMany(scanner.ScanDirectory).ToList();
+            return (folders.Count, models.Count, new ModelMatcher(models));
+        });
+
+        _injector = new SimConnectTrafficInjector(matcher);
+        AppendLog($"Indexed {modelCount} AI model(s) from {folderCount} Community folder(s).");
     }
 
     private void ProviderComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
