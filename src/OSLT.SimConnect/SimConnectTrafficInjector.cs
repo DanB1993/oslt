@@ -107,24 +107,44 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
     private static string? FindNativeSimConnectDll()
     {
-        var candidates = new List<string>
-        {
-            Path.Combine(AppContext.BaseDirectory, "SimConnect.dll"),
-            @"C:\XboxGames\Microsoft Flight Simulator\Content\SimConnect.dll",
-            @"C:\XboxGames\Microsoft Flight Simulator 2024\Content\SimConnect.dll",
-            @"C:\Program Files (x86)\Steam\steamapps\common\MicrosoftFlightSimulator\SimConnect.dll",
-            @"C:\Program Files (x86)\Steam\steamapps\common\Microsoft Flight Simulator 2024\SimConnect.dll",
-            @"C:\MSFS SDK\SimConnect SDK\lib\SimConnect.dll",
-            @"C:\MSFS 2024 SDK\SimConnect SDK\lib\SimConnect.dll"
-        };
+        string appDirDll = Path.Combine(AppContext.BaseDirectory, "SimConnect.dll");
+        if (File.Exists(appDirDll))
+            return appDirDll;
 
         string? msfsSdkEnv = Environment.GetEnvironmentVariable("MSFS_SDK");
         if (!string.IsNullOrWhiteSpace(msfsSdkEnv))
         {
-            candidates.Insert(1, Path.Combine(msfsSdkEnv, "SimConnect SDK", "lib", "SimConnect.dll"));
+            string envDll = Path.Combine(msfsSdkEnv, "SimConnect SDK", "lib", "SimConnect.dll");
+            if (File.Exists(envDll))
+                return envDll;
         }
 
-        return candidates.FirstOrDefault(File.Exists);
+        string[] relativePaths =
+        [
+            @"XboxGames\Microsoft Flight Simulator\Content\SimConnect.dll",
+            @"XboxGames\Microsoft Flight Simulator 2024\Content\SimConnect.dll",
+            @"Program Files (x86)\Steam\steamapps\common\MicrosoftFlightSimulator\SimConnect.dll",
+            @"Program Files (x86)\Steam\steamapps\common\Microsoft Flight Simulator 2024\SimConnect.dll",
+            @"SteamLibrary\steamapps\common\MicrosoftFlightSimulator\SimConnect.dll",
+            @"SteamLibrary\steamapps\common\Microsoft Flight Simulator 2024\SimConnect.dll",
+            @"MSFS SDK\SimConnect SDK\lib\SimConnect.dll",
+            @"MSFS 2024 SDK\SimConnect SDK\lib\SimConnect.dll"
+        ];
+
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                continue;
+
+            foreach (var rel in relativePaths)
+            {
+                string candidate = Path.Combine(drive.RootDirectory.FullName, rel);
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+        }
+
+        return null;
     }
 
     public SimConnectTrafficInjector(ModelMatcher? modelMatcher = null)
