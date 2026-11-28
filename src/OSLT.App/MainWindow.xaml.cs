@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using OSLT.App.Services;
 using OSLT.Core.Interfaces;
 using OSLT.Core.Services;
 using OSLT.Providers;
@@ -20,6 +21,8 @@ public partial class MainWindow : Window
     private readonly IReadOnlyList<ITrafficProvider> _providers;
     private readonly AdsbdbRouteEnricher _routeEnricher = new();
     private readonly OpenSkyAirportService _airportService = new();
+    private readonly GitHubUpdateService _updateService = new();
+    private UpdateInfo? _pendingUpdate;
     private readonly ObservableCollection<string> _logs = new();
     private readonly ObservableCollection<TrafficRow> _trafficRows = new();
     private TrafficManager? _trafficManager;
@@ -55,6 +58,43 @@ public partial class MainWindow : Window
 
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
         _ = LoadInstalledModelsAsync();
+        _ = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var update = await _updateService.CheckForUpdateAsync();
+        if (update is not null)
+        {
+            _pendingUpdate = update;
+            Dispatcher.Invoke(() =>
+            {
+                UpdateButton.Content = $"Update ({update.TagName})";
+                UpdateButton.Visibility = Visibility.Visible;
+            });
+            AppendLog($"Update available: {update.TagName}. Click 'Update ({update.TagName})' to install.");
+        }
+    }
+
+    private async void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null)
+            return;
+
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Content = "Updating...";
+        AppendLog($"Downloading {_pendingUpdate.TagName}...");
+        try
+        {
+            await _updateService.DownloadAndApplyUpdateAsync(_pendingUpdate);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            UpdateButton.IsEnabled = true;
+            UpdateButton.Content = $"Update ({_pendingUpdate.TagName})";
+            AppendLog($"Update failed: {ex.Message}");
+        }
     }
 
     private async Task LoadInstalledModelsAsync()

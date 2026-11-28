@@ -26,14 +26,17 @@ jobs:
         run: dotnet test tests/OSLT.Tests/OSLT.Tests.csproj --configuration Release
 
       - name: Publish Windows executable (win-x64)
-        run: >
-          dotnet publish src/OSLT.App/OSLT.App.csproj
-          --configuration Release
-          --runtime win-x64
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          --output ./publish
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { '0.0.0' }
+          dotnet publish src/OSLT.App/OSLT.App.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$version `
+            --output ./publish
 
       - name: Compress executable into zip
         shell: pwsh
