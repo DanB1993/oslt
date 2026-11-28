@@ -26,8 +26,8 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private const uint SimConnectUnused = 0xFFFFFFFF;
     private const int SimConnectDataTypeFloat64 = 4; // SIMCONNECT_DATATYPE_FLOAT64
     private const uint SimConnectRecvIdException = 1; // SIMCONNECT_RECV_ID_EXCEPTION
-    private const uint SimConnectRecvIdSimObjectData = 4; // SIMCONNECT_RECV_ID_SIMOBJECT_DATA
-    private const uint SimConnectRecvIdAssignedObjectId = 8; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
+    private const uint SimConnectRecvIdSimObjectData = 8; // SIMCONNECT_RECV_ID_SIMOBJECT_DATA
+    private const uint SimConnectRecvIdAssignedObjectId = 12; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
 
     public event Action<string>? OnLog;
     public (double Latitude, double Longitude)? UserPosition { get; private set; }
