@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OSLT.App/OSLT.App.csproj" />
+    <Project Path="src/OSLT.Core/OSLT.Core.csproj" />
+    <Project Path="src/OSLT.Providers/OSLT.Providers.csproj" />
+    <Project Path="src/OSLT.SimConnect/OSLT.SimConnect.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OSLT.Tests/OSLT.Tests.csproj" />
+  </Folder>
+</Solution>

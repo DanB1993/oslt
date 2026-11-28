@@ -1,0 +1,47 @@
+# OSLT — Open Source Live Traffic
+
+**OSLT (Open Source Live Traffic)** is an open-source Windows application that injects real-time, live air traffic data into **Microsoft Flight Simulator (MSFS 2020 & MSFS 2024)**.
+
+## Features (Planned & In Progress)
+- **Live Traffic Injection**: Spawns and updates AI aircraft in MSFS 2020/2024 via SimConnect.
+- **Pluggable Data Providers**: Modular `ITrafficProvider` interface supporting multiple live ADS-B / flight tracking sources (starting with OpenSky Network).
+- **Smart Model Matching**: Maps real-world aircraft types and airline ICAO codes to installed MSFS AI models/liveries.
+- **Lightweight Windows UI**: Built with .NET 8 and WPF for low overhead alongside the simulator.
+
+## Project Structure
+```text
+oslt/
+├── src/
+│   ├── OSLT.Core/          # Domain models, provider/injector interfaces, TrafficManager
+│   ├── OSLT.Providers/     # Live traffic data providers (e.g., OpenSky Network)
+│   ├── OSLT.SimConnect/    # MSFS 2020/2024 SimConnect integration (Windows)
+│   └── OSLT.App/           # WPF desktop application (Windows)
+├── tests/
+│   └── OSLT.Tests/         # Unit tests for core logic and providers
+├── ARCHITECTURE.md         # System design and data flow
+├── LICENSE                 # MIT License
+└── OSLT.sln                # Visual Studio / .NET solution
+```
+
+## Prerequisites
+- **Windows 10 / 11** (for `OSLT.SimConnect` and `OSLT.App`)
+- **.NET 8 SDK** (or newer)
+- **MSFS 2020 or MSFS 2024 SDK** (for `Microsoft.FlightSimulator.SimConnect.dll`)
+
+## Getting Started
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/DanB1993/oslt.git
+   cd oslt
+   ```
+2. Build and test the cross-platform core libraries:
+   ```bash
+   dotnet test tests/OSLT.Tests/OSLT.Tests.csproj
+   ```
+3. On Windows, open `OSLT.sln` in Visual Studio 2022 (or JetBrains Rider), reference `Microsoft.FlightSimulator.SimConnect.dll` in `OSLT.SimConnect`, and run `OSLT.App`.
+
+## Contributing
+Contributions are welcome! Please see [ARCHITECTURE.md](ARCHITECTURE.md) for an overview of how providers and SimConnect injection work.
+
+## License
+This project is licensed under the [MIT License](LICENSE).
