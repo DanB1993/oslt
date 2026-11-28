@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly IReadOnlyList<ITrafficProvider> _providers;
     private readonly ObservableCollection<string> _logs = new();
     private TrafficManager? _trafficManager;
+    private CancellationTokenSource? _pollingCts;
     private bool _isRunning;
 
     public MainWindow()
@@ -71,6 +72,10 @@ public partial class MainWindow : Window
     {
         if (_isRunning)
         {
+            _pollingCts?.Cancel();
+            _pollingCts?.Dispose();
+            _pollingCts = null;
+
             await _injector.DisconnectAsync();
             _isRunning = false;
             ProviderComboBox.IsEnabled = true;
@@ -92,6 +97,45 @@ public partial class MainWindow : Window
             StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
             UpdateFlightConnectedFlag(_injector.IsConnected);
             AppendLog($"Connected to simulator. Using provider: {selectedProvider.Name}.");
+
+            _pollingCts = new CancellationTokenSource();
+            _ = PollTrafficLoopAsync(_pollingCts.Token);
+        }
+    }
+
+    private async Task PollTrafficLoopAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        var bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(51.4700, -0.4543, 60.0);
+
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (_trafficManager is not null)
+                {
+                    int count = await _trafficManager.UpdateTrafficAsync(bounds, TimeSpan.FromMinutes(2), cancellationToken);
+                    AppendLog($"Polled {count} live aircraft within 60 NM.");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"Polling error: {ex.Message}");
+            }
+
+            try
+            {
+                if (!await timer.WaitForNextTickAsync(cancellationToken))
+                    break;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 
