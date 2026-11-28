@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using OSLT.Core.Interfaces;
 using OSLT.Core.Services;
 using OSLT.Providers;
@@ -10,6 +12,10 @@ namespace OSLT.App;
 
 public partial class MainWindow : Window
 {
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private const int DwmwaUseImmersiveDarkMode = 20;
     private SimConnectTrafficInjector _injector = new();
     private readonly IReadOnlyList<ITrafficProvider> _providers;
     private readonly ObservableCollection<string> _logs = new();
@@ -19,6 +25,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            int useDarkMode = 1;
+            DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
+        };
         LogListBox.ItemsSource = _logs;
 
         _providers = new ITrafficProvider[]

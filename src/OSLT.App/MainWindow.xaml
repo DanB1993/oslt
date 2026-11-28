@@ -4,7 +4,31 @@
         Title="OSLT — Open Source Live Traffic"
         Height="500"
         Width="740"
+        Background="#1E1E1E"
+        Foreground="#F3F3F3"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#2D2D30" />
+            <Setter Property="Foreground" Value="#F3F3F3" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#2D2D30" />
+            <Setter Property="Foreground" Value="#F3F3F3" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Background" Value="#252526" />
+            <Setter Property="Foreground" Value="#F3F3F3" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+            <Setter Property="CaretBrush" Value="#F3F3F3" />
+        </Style>
+    </Window.Resources>
+
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -14,31 +38,33 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
-            <TextBlock Text="OSLT — Open Source Live Traffic" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="13" Foreground="Gray" />
+            <TextBlock Text="OSLT — Open Source Live Traffic" FontSize="22" FontWeight="SemiBold" Foreground="#F3F3F3" />
+            <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="13" Foreground="#A0A0A0" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" />
+            <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" Foreground="#F3F3F3" />
             <ComboBox x:Name="ProviderComboBox"
                       Width="220"
                       Height="30"
                       DisplayMemberPath="Name"
                       SelectionChanged="ProviderComboBox_SelectionChanged" />
             <StackPanel x:Name="ApiKeyPanel" Orientation="Horizontal" Margin="16,0,0,0" Visibility="Collapsed">
-                <TextBlock Text="API Key:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" />
+                <TextBlock Text="API Key:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" Foreground="#F3F3F3" />
                 <PasswordBox x:Name="ApiKeyBox" Width="220" Height="30" VerticalContentAlignment="Center" />
             </StackPanel>
         </StackPanel>
 
         <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
-            <Button x:Name="ToggleButton" Content="Start Traffic" Width="130" Height="34" Click="ToggleButton_Click" DockPanel.Dock="Left" />
-            <TextBlock x:Name="StatusText" Text="Status: Disconnected" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" DockPanel.Dock="Left" />
+            <Button x:Name="ToggleButton" Content="Start Traffic" Width="130" Height="34" Background="#0078D4" BorderBrush="#0078D4" Click="ToggleButton_Click" DockPanel.Dock="Left" />
+            <TextBlock x:Name="StatusText" Text="Status: Disconnected" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" Foreground="#D0D0D0" DockPanel.Dock="Left" />
             <Button Content="Clear Log" Width="90" Height="34" Click="ClearLog_Click" DockPanel.Dock="Right" />
         </DockPanel>
 
-        <Border Grid.Row="3" BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="4">
+        <Border Grid.Row="3" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="4">
             <ListBox x:Name="LogListBox"
+                     Background="#252526"
+                     Foreground="#DCDCDC"
                      FontFamily="Consolas"
                      FontSize="12"
                      BorderThickness="0"
