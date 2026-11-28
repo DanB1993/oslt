@@ -98,6 +98,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
     private static extern int SimConnect_RequestDataOnSimObject(IntPtr hSimConnect, uint RequestID, uint DefineID, uint ObjectID, int Period, uint Flags, uint origin, uint interval, uint limit);
 
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_AICreateParkedATCAircraft(IntPtr hSimConnect, string szContainerTitle, string szTailNumber, string szAirportID, uint RequestID);
+
     static SimConnectTrafficInjector()
     {
         NativeLibrary.SetDllImportResolver(typeof(SimConnectTrafficInjector).Assembly, (libraryName, assembly, searchPath) =>
@@ -267,6 +270,42 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                     OnLog?.Invoke($"Spawning {tailNumber} as '{title}'...");
                     SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
                 }
+            }
+        }
+
+        if (_dispatchDelegate is not null)
+        {
+            SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SpawnParkedAircraftAsync(string airportIcao, IReadOnlyList<AircraftState> candidates, int maxParked = 15, CancellationToken cancellationToken = default)
+    {
+        if (!IsConnected || string.IsNullOrWhiteSpace(airportIcao))
+            return Task.CompletedTask;
+
+        int spawned = 0;
+        foreach (var state in candidates)
+        {
+            if (spawned >= maxParked)
+                break;
+
+            if (_activeAircraft.ContainsKey(state.Icao24))
+                continue;
+
+            var newTracked = new TrackedAircraft(state.TimestampUtc);
+            if (_activeAircraft.TryAdd(state.Icao24, newTracked))
+            {
+                string title = _modelMatcher.Match(state);
+                string tailNumber = string.IsNullOrWhiteSpace(state.Callsign) ? state.Icao24 : state.Callsign;
+                uint requestId = Interlocked.Increment(ref _nextRequestId);
+                _pendingSpawns[requestId] = state.Icao24;
+
+                OnLog?.Invoke($"Spawning parked {tailNumber} at {airportIcao} as '{title}'...");
+                SimConnect_AICreateParkedATCAircraft(_hSimConnect, title, tailNumber, airportIcao.ToUpperInvariant(), requestId);
+                spawned++;
             }
         }
 
