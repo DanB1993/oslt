@@ -24,7 +24,11 @@ public sealed class TrafficManager
         return list.Count;
     }
 
-    public async Task<IReadOnlyList<AircraftState>> UpdateTrafficWithDetailsAsync(BoundingBox bounds, TimeSpan staleAfter, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<AircraftState>> UpdateTrafficWithDetailsAsync(
+        BoundingBox bounds,
+        TimeSpan staleAfter,
+        CancellationToken cancellationToken = default,
+        Func<IReadOnlyList<AircraftState>, CancellationToken, Task<IReadOnlyList<AircraftState>>>? enricher = null)
     {
         var merged = new Dictionary<string, AircraftState>(StringComparer.OrdinalIgnoreCase);
 
@@ -54,7 +58,12 @@ public sealed class TrafficManager
             }
         }
 
-        var aircraftList = merged.Values.ToList();
+        IReadOnlyList<AircraftState> aircraftList = merged.Values.ToList();
+        if (enricher is not null)
+        {
+            aircraftList = await enricher(aircraftList, cancellationToken);
+        }
+
         if (_injector.IsConnected)
         {
             await _injector.InjectOrUpdateTrafficAsync(aircraftList, cancellationToken);

@@ -146,8 +146,11 @@ public partial class MainWindow : Window
                 {
                     var (lat, lon) = _injector.UserPosition ?? (51.4700, -0.4543);
                     bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(lat, lon, 60.0);
-                    var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(3), cancellationToken);
-                    aircraft = await _routeEnricher.EnrichAsync(aircraft, cancellationToken);
+                    var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(
+                        bounds,
+                        TimeSpan.FromMinutes(3),
+                        cancellationToken,
+                        _routeEnricher.EnrichAsync);
                     AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
                     if (!_parkedSpawned)
                     {
