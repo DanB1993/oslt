@@ -105,7 +105,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         });
     }
 
-    private static string? FindNativeSimConnectDll()
+    public static string? FindNativeSimConnectDll()
     {
         string appDirDll = Path.Combine(AppContext.BaseDirectory, "SimConnect.dll");
         if (File.Exists(appDirDll))

@@ -98,7 +98,8 @@ public partial class MainWindow : Window
                 ToggleButton.Content = "Stop Traffic";
                 StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
                 UpdateFlightConnectedFlag(_injector.IsConnected);
-                AppendLog($"Connected to simulator. Using provider: {selectedProvider.Name}.");
+                string simPath = SimConnectTrafficInjector.FindNativeSimConnectDll() ?? "System PATH";
+                AppendLog($"Connected to simulator ({simPath}). Using provider: {selectedProvider.Name}.");
 
                 _pollingCts = new CancellationTokenSource();
                 _ = PollTrafficLoopAsync(_pollingCts.Token);
