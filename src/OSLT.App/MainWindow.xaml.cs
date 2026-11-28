@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private const int DwmwaUseImmersiveDarkMode = 20;
     private SimConnectTrafficInjector _injector = new();
     private readonly IReadOnlyList<ITrafficProvider> _providers;
+    private readonly AdsbdbRouteEnricher _routeEnricher = new();
     private readonly ObservableCollection<string> _logs = new();
     private TrafficManager? _trafficManager;
     private CancellationTokenSource? _pollingCts;
@@ -129,6 +130,7 @@ public partial class MainWindow : Window
                 if (_trafficManager is not null)
                 {
                     var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(3), cancellationToken);
+                    aircraft = await _routeEnricher.EnrichAsync(aircraft, cancellationToken);
                     AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
                     foreach (var ac in aircraft)
                     {

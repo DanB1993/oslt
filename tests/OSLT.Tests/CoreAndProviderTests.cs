@@ -85,4 +85,25 @@ public class CoreAndProviderTests
         Assert.Equal("FSLTL_B738_DAL", matcher.Match("B738", "UAL"));
         Assert.Equal("Default_Fallback", matcher.Match("A388", "UAE"));
     }
+
+    [Fact]
+    public async Task AdsbdbRouteEnricher_ParseRouteAsync_ExtractsOriginAndDestination()
+    {
+        const string json = """
+        {
+          "response": {
+            "flightroute": {
+              "origin": { "icao_code": "EGLL" },
+              "destination": { "icao_code": "KJFK" }
+            }
+          }
+        }
+        """;
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        var (origin, destination) = await AdsbdbRouteEnricher.ParseRouteAsync(stream);
+
+        Assert.Equal("EGLL", origin);
+        Assert.Equal("KJFK", destination);
+    }
 }
