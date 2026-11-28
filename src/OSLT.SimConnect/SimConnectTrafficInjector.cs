@@ -403,6 +403,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
         foreach (var kvp in _activeAircraft)
         {
+            if (kvp.Value.IsParked)
+                continue;
+
             if (kvp.Value.LastSeenUtc < cutoffUtc && _activeAircraft.TryRemove(kvp.Key, out var removed))
             {
                 if (removed.SimObjectId != 0)
