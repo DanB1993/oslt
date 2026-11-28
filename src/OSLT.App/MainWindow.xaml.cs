@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly AdsbdbRouteEnricher _routeEnricher = new();
     private readonly OpenSkyAirportService _airportService = new();
     private readonly ObservableCollection<string> _logs = new();
+    private readonly ObservableCollection<TrafficRow> _trafficRows = new();
     private TrafficManager? _trafficManager;
     private CancellationTokenSource? _pollingCts;
     private bool _isRunning;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
             DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
         };
         LogListBox.ItemsSource = _logs;
+        TrafficDataGrid.ItemsSource = _trafficRows;
 
         _providers = new ITrafficProvider[]
         {
@@ -164,12 +166,22 @@ public partial class MainWindow : Window
                         }
                     }
 
-                    foreach (var ac in aircraft)
+                    Dispatcher.Invoke(() =>
                     {
-                        string callsign = string.IsNullOrWhiteSpace(ac.Callsign) ? ac.Icao24 : ac.Callsign;
-                        string route = $"{ac.Origin ?? "?"}->{ac.Destination ?? "?"}";
-                        AppendLog($"  {callsign} | {route} | Alt: {ac.AltitudeFeet:F0} ft | Spd: {ac.GroundSpeedKnots:F0} kts");
-                    }
+                        _trafficRows.Clear();
+                        foreach (var ac in aircraft)
+                        {
+                            _trafficRows.Add(new TrafficRow(
+                                string.IsNullOrWhiteSpace(ac.Callsign) ? ac.Icao24 : ac.Callsign,
+                                ac.AircraftType ?? "-",
+                                $"{ac.Origin ?? "?"} -> {ac.Destination ?? "?"}",
+                                $"{ac.AltitudeFeet:N0} ft",
+                                $"{ac.GroundSpeedKnots:F0} kts",
+                                $"{ac.HeadingDegrees:F0}°",
+                                ac.OnGround ? "Ground" : "Airborne"));
+                        }
+                        TrafficCountText.Text = $"Active Flights: {aircraft.Count}";
+                    });
                 }
             }
             catch (OperationCanceledException)
@@ -216,4 +228,13 @@ public partial class MainWindow : Window
             LogListBox.ScrollIntoView(entry);
         });
     }
+
+    private sealed record TrafficRow(
+        string Callsign,
+        string Type,
+        string Route,
+        string Altitude,
+        string Speed,
+        string Heading,
+        string Status);
 }
