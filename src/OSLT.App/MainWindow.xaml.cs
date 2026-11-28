@@ -76,6 +76,7 @@ public partial class MainWindow : Window
             ProviderComboBox.IsEnabled = true;
             ToggleButton.Content = "Start Traffic";
             StatusText.Text = "Status: Disconnected";
+            UpdateFlightConnectedFlag(false);
             AppendLog("Disconnected from simulator. Traffic injection stopped.");
         }
         else
@@ -89,8 +90,18 @@ public partial class MainWindow : Window
             ProviderComboBox.IsEnabled = false;
             ToggleButton.Content = "Stop Traffic";
             StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
+            UpdateFlightConnectedFlag(_injector.IsConnected);
             AppendLog($"Connected to simulator. Using provider: {selectedProvider.Name}.");
         }
+    }
+
+    private void UpdateFlightConnectedFlag(bool connected)
+    {
+        SimStatusDot.Fill = new System.Windows.Media.SolidColorBrush(
+            connected
+                ? System.Windows.Media.Color.FromRgb(0x4E, 0xC9, 0xB0)
+                : System.Windows.Media.Color.FromRgb(0xF4, 0x47, 0x47));
+        SimStatusText.Text = connected ? "Flight: Connected" : "Flight: Disconnected";
     }
 
     private void ClearLog_Click(object sender, RoutedEventArgs e)

@@ -37,10 +37,18 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
-            <TextBlock Text="OSLT — Open Source Live Traffic" FontSize="22" FontWeight="SemiBold" Foreground="#F3F3F3" />
-            <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="13" Foreground="#A0A0A0" />
-        </StackPanel>
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="OSLT — Open Source Live Traffic" FontSize="22" FontWeight="SemiBold" Foreground="#F3F3F3" />
+                <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="13" Foreground="#A0A0A0" />
+            </StackPanel>
+            <Border DockPanel.Dock="Right" VerticalAlignment="Center" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="12" Padding="10,4">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="SimStatusDot" Width="9" Height="9" Fill="#F44747" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock x:Name="SimStatusText" Text="Flight: Disconnected" FontSize="12" Foreground="#D0D0D0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
             <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" Foreground="#F3F3F3" />
