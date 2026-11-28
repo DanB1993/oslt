@@ -119,7 +119,7 @@ public partial class MainWindow : Window
 
     private async Task PollTrafficLoopAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
         var bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(51.4700, -0.4543, 60.0);
 
         while (!cancellationToken.IsCancellationRequested)
@@ -128,7 +128,7 @@ public partial class MainWindow : Window
             {
                 if (_trafficManager is not null)
                 {
-                    var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(2), cancellationToken);
+                    var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(3), cancellationToken);
                     AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
                     foreach (var ac in aircraft)
                     {
