@@ -70,6 +70,25 @@ public sealed class GitHubUpdateService
         }
     }
 
+    public async Task<string?> GetReleaseNotesAsync(string tagName, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            string url = $"https://api.github.com/repos/DanB1993/oslt/releases/tags/{Uri.EscapeDataString(tagName)}";
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            return doc.RootElement.TryGetProperty("body", out var bodyEl) ? bodyEl.GetString() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public async Task DownloadAndApplyUpdateAsync(UpdateInfo update, CancellationToken cancellationToken = default)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "OSLT_Update");

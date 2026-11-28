@@ -8,6 +8,7 @@ public sealed class OsltSettings
     public string SelectedProviderName { get; set; } = "All Free (OpenSky + adsb.lol)";
     public double SearchRadiusNm { get; set; } = 60.0;
     public int PollingIntervalSeconds { get; set; } = 60;
+    public string? LastSeenVersion { get; set; }
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 

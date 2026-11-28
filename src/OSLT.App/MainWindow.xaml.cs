@@ -70,6 +70,28 @@ public partial class MainWindow : Window
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
         _ = LoadInstalledModelsAsync();
         _ = CheckForUpdatesAsync();
+        _ = ShowWhatsNewIfUpdatedAsync();
+    }
+
+    private async Task ShowWhatsNewIfUpdatedAsync()
+    {
+        var ver = GitHubUpdateService.CurrentVersion;
+        string verString = $"{ver.Major}.{ver.Minor}.{ver.Build}";
+        if (ver.Major == 0 && ver.Minor == 0 && ver.Build == 0)
+            return;
+
+        if (string.Equals(_settings.LastSeenVersion, verString, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _settings.LastSeenVersion = verString;
+        _settingsService.Save(_settings);
+
+        string? notes = await _updateService.GetReleaseNotesAsync($"v{verString}");
+        if (!string.IsNullOrWhiteSpace(notes))
+        {
+            Dispatcher.Invoke(() =>
+                MessageBox.Show(this, notes, $"What's New in OSLT v{verString}", MessageBoxButton.OK, MessageBoxImage.Information));
+        }
     }
 
     private async Task CheckForUpdatesAsync()
