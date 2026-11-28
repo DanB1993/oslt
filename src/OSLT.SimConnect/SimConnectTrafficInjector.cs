@@ -22,7 +22,10 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private const uint DataDefinitionId = 1;
     private const uint SimConnectUnused = 0xFFFFFFFF;
     private const int SimConnectDataTypeFloat64 = 4; // SIMCONNECT_DATATYPE_FLOAT64
+    private const uint SimConnectRecvIdException = 1; // SIMCONNECT_RECV_ID_EXCEPTION
     private const uint SimConnectRecvIdAssignedObjectId = 8; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
+
+    public event Action<string>? OnLog;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct InitPosition
@@ -283,13 +286,18 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             return;
 
         var recv = Marshal.PtrToStructure<SimConnectRecv>(pData);
-        if (recv.dwID == SimConnectRecvIdAssignedObjectId && cbData >= Marshal.SizeOf<SimConnectRecvAssignedObjectId>())
+        if (recv.dwID == SimConnectRecvIdException)
+        {
+            OnLog?.Invoke($"SimConnect exception received (size: {recv.dwSize}).");
+        }
+        else if (recv.dwID == SimConnectRecvIdAssignedObjectId && cbData >= Marshal.SizeOf<SimConnectRecvAssignedObjectId>())
         {
             var assigned = Marshal.PtrToStructure<SimConnectRecvAssignedObjectId>(pData);
             if (_pendingSpawns.TryRemove(assigned.dwRequestID, out var icao24) &&
                 _activeAircraft.TryGetValue(icao24, out var tracked))
             {
                 tracked.SimObjectId = assigned.dwObjectID;
+                OnLog?.Invoke($"Spawned {icao24} in MSFS (SimObjectID: {assigned.dwObjectID}).");
             }
         }
     }

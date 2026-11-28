@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         });
 
         _injector = new SimConnectTrafficInjector(matcher);
+        _injector.OnLog += AppendLog;
         AppendLog($"Indexed {modelCount} AI model(s) from {folderCount} Community folder(s).");
     }
 
