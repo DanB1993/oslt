@@ -253,7 +253,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         HeadingDegrees = state.HeadingDegrees,
                         AirspeedKnots = state.GroundSpeedKnots
                     };
-                    SimConnect_SetDataOnSimObject(
+                    int hr = SimConnect_SetDataOnSimObject(
                         _hSimConnect,
                         DataDefinitionId,
                         tracked.SimObjectId,
@@ -261,6 +261,10 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         1,
                         (uint)Marshal.SizeOf<AircraftPositionData>(),
                         ref data);
+                    if (hr != 0)
+                    {
+                        OnLog?.Invoke($"SetDataOnSimObject failed for {state.Icao24} (ID={tracked.SimObjectId}): HRESULT 0x{hr:X8}");
+                    }
                 }
             }
             else
