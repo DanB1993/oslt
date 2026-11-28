@@ -264,6 +264,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         OnGround = state.OnGround ? 1u : 0u
                     };
 
+                    OnLog?.Invoke($"Spawning {tailNumber} as '{title}'...");
                     SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
                 }
             }
@@ -302,9 +303,12 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             return;
 
         var recv = Marshal.PtrToStructure<SimConnectRecv>(pData);
-        if (recv.dwID == SimConnectRecvIdException)
+        if (recv.dwID == SimConnectRecvIdException && cbData >= 24)
         {
-            OnLog?.Invoke($"SimConnect exception received (size: {recv.dwSize}).");
+            uint exceptionCode = (uint)Marshal.ReadInt32(pData, 12);
+            uint sendId = (uint)Marshal.ReadInt32(pData, 16);
+            uint index = (uint)Marshal.ReadInt32(pData, 20);
+            OnLog?.Invoke($"SimConnect exception: code={exceptionCode}, sendId={sendId}, index={index}");
         }
         else if (recv.dwID == SimConnectRecvIdSimObjectData && cbData >= 40 + 16)
         {
