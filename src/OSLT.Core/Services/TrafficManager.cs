@@ -35,6 +35,9 @@ public sealed class TrafficManager
                 var states = await provider.GetTrafficAsync(bounds, cancellationToken);
                 foreach (var state in states)
                 {
+                    if (!state.OnGround && state.AltitudeFeet <= 0 && state.GroundSpeedKnots <= 0)
+                        continue;
+
                     if (!merged.TryGetValue(state.Icao24, out var existing) || state.TimestampUtc > existing.TimestampUtc)
                     {
                         merged[state.Icao24] = state;
