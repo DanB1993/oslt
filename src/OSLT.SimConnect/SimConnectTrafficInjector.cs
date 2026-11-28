@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.Loader;
 using OSLT.Core.Interfaces;
 using OSLT.Core.Models;
 using OSLT.Core.Services;
@@ -9,18 +7,37 @@ using OSLT.Core.Services;
 namespace OSLT.SimConnect;
 
 /// <summary>
-/// Dynamically loads Microsoft.FlightSimulator.SimConnect.dll at runtime and injects
-/// live AI traffic into MSFS 2020/2024 without requiring the SDK at compile time.
+/// Injects and updates live AI traffic in MSFS 2020/2024 using native SimConnect.dll P/Invoke
+/// (no MSFS SDK installation required).
 /// </summary>
 public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 {
     private readonly ModelMatcher _modelMatcher;
     private readonly ConcurrentDictionary<string, TrackedAircraft> _activeAircraft = new(StringComparer.OrdinalIgnoreCase);
-    private object? _simConnect;
-    private Type? _simConnectType;
-    private Assembly? _simConnectAssembly;
+    private readonly ConcurrentDictionary<uint, string> _pendingSpawns = new();
+    private IntPtr _hSimConnect = IntPtr.Zero;
+    private uint _nextRequestId = 1000;
+    private DispatchProc? _dispatchDelegate;
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi, Pack = 1)]
+    private const uint DataDefinitionId = 1;
+    private const uint SimConnectUnused = 0xFFFFFFFF;
+    private const int SimConnectDataTypeFloat64 = 4; // SIMCONNECT_DATATYPE_FLOAT64
+    private const uint SimConnectRecvIdAssignedObjectId = 8; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct InitPosition
+    {
+        public double Latitude;
+        public double Longitude;
+        public double Altitude;
+        public double Pitch;
+        public double Bank;
+        public double Heading;
+        public uint OnGround;
+        public uint Airspeed;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct AircraftPositionData
     {
         public double Latitude;
@@ -30,100 +47,192 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         public double AirspeedKnots;
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct SimConnectRecv
+    {
+        public uint dwSize;
+        public uint dwVersion;
+        public uint dwID;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct SimConnectRecvAssignedObjectId
+    {
+        public uint dwSize;
+        public uint dwVersion;
+        public uint dwID;
+        public uint dwRequestID;
+        public uint dwObjectID;
+    }
+
+    private delegate void DispatchProc(IntPtr pData, uint cbData, IntPtr pContext);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_Open(out IntPtr phSimConnect, string szName, IntPtr hWnd, uint UserEventWin32, IntPtr hEventHandle, uint ConfigIndex);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_Close(IntPtr hSimConnect);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_CallDispatch(IntPtr hSimConnect, DispatchProc pfcnDispatch, IntPtr pContext);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_AddToDataDefinition(IntPtr hSimConnect, uint DefineID, string DatumName, string UnitsName, int DatumType, float fEpsilon, uint DatumID);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_AICreateNonATCAircraft(IntPtr hSimConnect, string szContainerTitle, string szTailNumber, InitPosition InitPos, uint RequestID);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_SetDataOnSimObject(IntPtr hSimConnect, uint DefineID, uint ObjectID, uint Flags, uint ArrayCount, uint cbUnitSize, ref AircraftPositionData pDataSet);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_AIRemoveObject(IntPtr hSimConnect, uint ObjectID, uint RequestID);
+
     public SimConnectTrafficInjector(ModelMatcher? modelMatcher = null)
     {
         _modelMatcher = modelMatcher ?? new ModelMatcher(Array.Empty<InstalledModel>());
     }
 
-    public bool IsConnected { get; private set; }
-    public string? LoadedDllPath { get; private set; }
+    public bool IsConnected => _hSimConnect != IntPtr.Zero;
 
     public Task ConnectAsync(CancellationToken cancellationToken = default)
     {
-        string? dllPath = FindSimConnectDll();
-        if (dllPath is null)
+        int hr = SimConnect_Open(out _hSimConnect, "OSLT", IntPtr.Zero, 0, IntPtr.Zero, 0);
+        if (hr != 0 || _hSimConnect == IntPtr.Zero)
         {
-            IsConnected = false;
-            throw new FileNotFoundException(
-                "Could not find Microsoft.FlightSimulator.SimConnect.dll. " +
-                "Install the MSFS SDK or place Microsoft.FlightSimulator.SimConnect.dll next to OSLT.App.exe.");
+            _hSimConnect = IntPtr.Zero;
+            throw new InvalidOperationException($"SimConnect_Open failed (HRESULT: 0x{hr:X8}). Make sure MSFS is running.");
         }
 
-        _simConnectAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(dllPath);
-        _simConnectType = _simConnectAssembly.GetType("Microsoft.FlightSimulator.SimConnect.SimConnect")
-            ?? throw new InvalidOperationException("SimConnect type not found in loaded assembly.");
+        _dispatchDelegate = OnSimConnectDispatch;
 
-        _simConnect = Activator.CreateInstance(_simConnectType, "OSLT", IntPtr.Zero, (uint)0x0402, null, (uint)0)
-            ?? throw new InvalidOperationException("Failed to create SimConnect instance.");
+        SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE LATITUDE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE LONGITUDE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE ALTITUDE", "feet", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE HEADING DEGREES TRUE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "AIRSPEED TRUE", "knots", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
 
-        LoadedDllPath = dllPath;
-        IsConnected = true;
         return Task.CompletedTask;
     }
 
     public Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
-        if (_simConnect is IDisposable disposable)
+        if (_hSimConnect != IntPtr.Zero)
         {
-            disposable.Dispose();
+            foreach (var tracked in _activeAircraft.Values)
+            {
+                if (tracked.SimObjectId != 0)
+                {
+                    SimConnect_AIRemoveObject(_hSimConnect, tracked.SimObjectId, Interlocked.Increment(ref _nextRequestId));
+                }
+            }
+
+            SimConnect_Close(_hSimConnect);
+            _hSimConnect = IntPtr.Zero;
         }
 
-        _simConnect = null;
         _activeAircraft.Clear();
-        IsConnected = false;
+        _pendingSpawns.Clear();
         return Task.CompletedTask;
     }
 
     public Task InjectOrUpdateTrafficAsync(IReadOnlyList<AircraftState> aircraft, CancellationToken cancellationToken = default)
     {
-        if (!IsConnected || _simConnect is null || _simConnectType is null)
+        if (!IsConnected)
             return Task.CompletedTask;
 
         foreach (var state in aircraft)
         {
-            _activeAircraft.AddOrUpdate(
-                state.Icao24,
-                _ => new TrackedAircraft(state.TimestampUtc),
-                (_, existing) =>
+            if (_activeAircraft.TryGetValue(state.Icao24, out var tracked))
+            {
+                tracked.LastSeenUtc = state.TimestampUtc;
+                if (tracked.SimObjectId != 0)
                 {
-                    existing.LastSeenUtc = state.TimestampUtc;
-                    return existing;
-                });
+                    var data = new AircraftPositionData
+                    {
+                        Latitude = state.Latitude,
+                        Longitude = state.Longitude,
+                        AltitudeFeet = state.AltitudeFeet,
+                        HeadingDegrees = state.HeadingDegrees,
+                        AirspeedKnots = state.GroundSpeedKnots
+                    };
+                    SimConnect_SetDataOnSimObject(
+                        _hSimConnect,
+                        DataDefinitionId,
+                        tracked.SimObjectId,
+                        0,
+                        1,
+                        (uint)Marshal.SizeOf<AircraftPositionData>(),
+                        ref data);
+                }
+            }
+            else
+            {
+                var newTracked = new TrackedAircraft(state.TimestampUtc);
+                if (_activeAircraft.TryAdd(state.Icao24, newTracked))
+                {
+                    string title = _modelMatcher.Match(state);
+                    string tailNumber = string.IsNullOrWhiteSpace(state.Callsign) ? state.Icao24 : state.Callsign;
+                    uint requestId = Interlocked.Increment(ref _nextRequestId);
+                    _pendingSpawns[requestId] = state.Icao24;
+
+                    var initPos = new InitPosition
+                    {
+                        Latitude = state.Latitude,
+                        Longitude = state.Longitude,
+                        Altitude = state.AltitudeFeet,
+                        Heading = state.HeadingDegrees,
+                        Airspeed = (uint)Math.Max(0, state.GroundSpeedKnots),
+                        OnGround = state.OnGround ? 1u : 0u
+                    };
+
+                    SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
+                }
+            }
         }
 
-        _simConnectType.GetMethod("ReceiveMessage")?.Invoke(_simConnect, null);
+        if (_dispatchDelegate is not null)
+        {
+            SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
+        }
+
         return Task.CompletedTask;
     }
 
     public Task RemoveStaleTrafficAsync(DateTimeOffset cutoffUtc, CancellationToken cancellationToken = default)
     {
+        if (!IsConnected)
+            return Task.CompletedTask;
+
         foreach (var kvp in _activeAircraft)
         {
-            if (kvp.Value.LastSeenUtc < cutoffUtc)
+            if (kvp.Value.LastSeenUtc < cutoffUtc && _activeAircraft.TryRemove(kvp.Key, out var removed))
             {
-                _activeAircraft.TryRemove(kvp.Key, out _);
+                if (removed.SimObjectId != 0)
+                {
+                    SimConnect_AIRemoveObject(_hSimConnect, removed.SimObjectId, Interlocked.Increment(ref _nextRequestId));
+                }
             }
         }
 
         return Task.CompletedTask;
     }
 
-    public static string? FindSimConnectDll()
+    private void OnSimConnectDispatch(IntPtr pData, uint cbData, IntPtr pContext)
     {
-        var candidates = new List<string>
-        {
-            Path.Combine(AppContext.BaseDirectory, "Microsoft.FlightSimulator.SimConnect.dll"),
-            @"C:\MSFS SDK\SimConnect SDK\lib\managed\Microsoft.FlightSimulator.SimConnect.dll",
-            @"C:\MSFS 2024 SDK\SimConnect SDK\lib\managed\Microsoft.FlightSimulator.SimConnect.dll"
-        };
+        if (cbData < Marshal.SizeOf<SimConnectRecv>())
+            return;
 
-        string? msfsSdkEnv = Environment.GetEnvironmentVariable("MSFS_SDK");
-        if (!string.IsNullOrWhiteSpace(msfsSdkEnv))
+        var recv = Marshal.PtrToStructure<SimConnectRecv>(pData);
+        if (recv.dwID == SimConnectRecvIdAssignedObjectId && cbData >= Marshal.SizeOf<SimConnectRecvAssignedObjectId>())
         {
-            candidates.Insert(1, Path.Combine(msfsSdkEnv, "SimConnect SDK", "lib", "managed", "Microsoft.FlightSimulator.SimConnect.dll"));
+            var assigned = Marshal.PtrToStructure<SimConnectRecvAssignedObjectId>(pData);
+            if (_pendingSpawns.TryRemove(assigned.dwRequestID, out var icao24) &&
+                _activeAircraft.TryGetValue(icao24, out var tracked))
+            {
+                tracked.SimObjectId = assigned.dwObjectID;
+            }
         }
-
-        return candidates.FirstOrDefault(File.Exists);
     }
 
     public void Dispose()
@@ -134,6 +243,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private sealed class TrackedAircraft
     {
         public TrackedAircraft(DateTimeOffset lastSeenUtc) => LastSeenUtc = lastSeenUtc;
+        public uint SimObjectId { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; }
     }
 }
