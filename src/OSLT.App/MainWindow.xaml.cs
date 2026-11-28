@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private readonly AdsbdbRouteEnricher _routeEnricher = new();
     private readonly OpenSkyAirportService _airportService = new();
     private readonly GitHubUpdateService _updateService = new();
+    private readonly SettingsService _settingsService = new();
+    private readonly OsltSettings _settings;
     private UpdateInfo? _pendingUpdate;
     private readonly ObservableCollection<string> _logs = new();
     private readonly ObservableCollection<TrafficRow> _trafficRows = new();
@@ -48,13 +50,22 @@ public partial class MainWindow : Window
             new AdsbLolProvider()
         };
 
-        ProviderComboBox.ItemsSource = new object[]
+        _settings = _settingsService.Load();
+
+        var providerItems = new object[]
         {
             new { Name = "All Free (OpenSky + adsb.lol)" },
             _providers[0],
             _providers[1]
         };
-        ProviderComboBox.SelectedIndex = 0;
+        ProviderComboBox.ItemsSource = providerItems;
+
+        int savedIndex = Array.FindIndex(providerItems, item =>
+            string.Equals(
+                item is ITrafficProvider p ? p.Name : "All Free (OpenSky + adsb.lol)",
+                _settings.SelectedProviderName,
+                StringComparison.OrdinalIgnoreCase));
+        ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
 
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
         _ = LoadInstalledModelsAsync();
@@ -117,7 +128,19 @@ public partial class MainWindow : Window
         if (ProviderComboBox.SelectedItem is ITrafficProvider selected)
         {
             ApiKeyPanel.Visibility = selected.RequiresApiKey ? Visibility.Visible : Visibility.Collapsed;
+            if (selected.RequiresApiKey && _settings.ApiKeys.TryGetValue(selected.Name, out var savedKey))
+            {
+                ApiKeyBox.Password = savedKey;
+            }
+            _settings.SelectedProviderName = selected.Name;
         }
+        else
+        {
+            ApiKeyPanel.Visibility = Visibility.Collapsed;
+            _settings.SelectedProviderName = "All Free (OpenSky + adsb.lol)";
+        }
+
+        _settingsService.Save(_settings);
     }
 
     private async void ToggleButton_Click(object sender, RoutedEventArgs e)
@@ -175,8 +198,10 @@ public partial class MainWindow : Window
 
     private async Task PollTrafficLoopAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
-        var bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(51.4700, -0.4543, 60.0);
+        int intervalSec = Math.Max(10, _settings.PollingIntervalSeconds);
+        double radiusNm = Math.Clamp(_settings.SearchRadiusNm, 5.0, 250.0);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(intervalSec));
+        var bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(51.4700, -0.4543, radiusNm);
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -185,7 +210,7 @@ public partial class MainWindow : Window
                 if (_trafficManager is not null)
                 {
                     var (lat, lon) = _injector.UserPosition ?? (51.4700, -0.4543);
-                    bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(lat, lon, 60.0);
+                    bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(lat, lon, radiusNm);
                     var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(
                         bounds,
                         TimeSpan.FromMinutes(3),
