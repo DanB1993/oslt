@@ -20,12 +20,16 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private DispatchProc? _dispatchDelegate;
 
     private const uint DataDefinitionId = 1;
+    private const uint UserPositionDefinitionId = 2;
+    private const uint UserPositionRequestId = 1;
     private const uint SimConnectUnused = 0xFFFFFFFF;
     private const int SimConnectDataTypeFloat64 = 4; // SIMCONNECT_DATATYPE_FLOAT64
     private const uint SimConnectRecvIdException = 1; // SIMCONNECT_RECV_ID_EXCEPTION
+    private const uint SimConnectRecvIdSimObjectData = 4; // SIMCONNECT_RECV_ID_SIMOBJECT_DATA
     private const uint SimConnectRecvIdAssignedObjectId = 8; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
 
     public event Action<string>? OnLog;
+    public (double Latitude, double Longitude)? UserPosition { get; private set; }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct InitPosition
@@ -90,6 +94,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
     private static extern int SimConnect_AIRemoveObject(IntPtr hSimConnect, uint ObjectID, uint RequestID);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_RequestDataOnSimObject(IntPtr hSimConnect, uint RequestID, uint DefineID, uint ObjectID, int Period, uint Flags, uint origin, uint interval, uint limit);
 
     static SimConnectTrafficInjector()
     {
@@ -173,6 +180,15 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE ALTITUDE", "feet", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
         SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "PLANE HEADING DEGREES TRUE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
         SimConnect_AddToDataDefinition(_hSimConnect, DataDefinitionId, "AIRSPEED TRUE", "knots", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+
+        SimConnect_AddToDataDefinition(_hSimConnect, UserPositionDefinitionId, "PLANE LATITUDE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        SimConnect_AddToDataDefinition(_hSimConnect, UserPositionDefinitionId, "PLANE LONGITUDE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
+        // Period = 4 (SIMCONNECT_PERIOD_SECOND)
+        SimConnect_RequestDataOnSimObject(_hSimConnect, UserPositionRequestId, UserPositionDefinitionId, 0, 4, 0, 0, 0, 0);
+        if (_dispatchDelegate is not null)
+        {
+            SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
+        }
 
         return Task.CompletedTask;
     }
@@ -289,6 +305,17 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         if (recv.dwID == SimConnectRecvIdException)
         {
             OnLog?.Invoke($"SimConnect exception received (size: {recv.dwSize}).");
+        }
+        else if (recv.dwID == SimConnectRecvIdSimObjectData && cbData >= 40 + 16)
+        {
+            // SIMCONNECT_RECV_SIMOBJECT_DATA header is 40 bytes on x64, followed by Latitude (8) and Longitude (8).
+            uint requestId = (uint)Marshal.ReadInt32(pData, 12);
+            if (requestId == UserPositionRequestId)
+            {
+                double lat = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(pData, 40));
+                double lon = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(pData, 48));
+                UserPosition = (lat, lon);
+            }
         }
         else if (recv.dwID == SimConnectRecvIdAssignedObjectId && cbData >= Marshal.SizeOf<SimConnectRecvAssignedObjectId>())
         {
