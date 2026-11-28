@@ -6,7 +6,7 @@
 - **Live Traffic Injection**: Spawns and updates AI aircraft in MSFS 2020/2024 via SimConnect (scaffolded).
 - **Pluggable Data Providers**: Modular `ITrafficProvider` interface supporting multiple live ADS-B / flight tracking sources (OpenSky Network implemented).
 - **Smart Model Matching**: `AircraftCfgScanner` and `ModelMatcher` index installed MSFS `Community` AI packs (FSLTL, AIG, FS Traffic, default) and match aircraft type + airline ICAO codes.
-- **Lightweight Windows UI**: Built with .NET 8 and WPF, featuring a live session log viewer with auto-scroll.
+- **Lightweight Windows UI**: Built with .NET 8 and WPF, featuring a provider selector (with conditional API key input) and a live session log viewer.
 
 ## Project Structure
 ```text

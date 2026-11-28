@@ -2,11 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OSLT — Open Source Live Traffic"
-        Height="480"
-        Width="720"
+        Height="500"
+        Width="740"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="20">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -17,13 +18,26 @@
             <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="13" Foreground="Gray" />
         </StackPanel>
 
-        <DockPanel Grid.Row="1" Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" />
+            <ComboBox x:Name="ProviderComboBox"
+                      Width="220"
+                      Height="30"
+                      DisplayMemberPath="Name"
+                      SelectionChanged="ProviderComboBox_SelectionChanged" />
+            <StackPanel x:Name="ApiKeyPanel" Orientation="Horizontal" Margin="16,0,0,0" Visibility="Collapsed">
+                <TextBlock Text="API Key:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" />
+                <PasswordBox x:Name="ApiKeyBox" Width="220" Height="30" VerticalContentAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
             <Button x:Name="ToggleButton" Content="Start Traffic" Width="130" Height="34" Click="ToggleButton_Click" DockPanel.Dock="Left" />
             <TextBlock x:Name="StatusText" Text="Status: Disconnected" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" DockPanel.Dock="Left" />
             <Button Content="Clear Log" Width="90" Height="34" Click="ClearLog_Click" DockPanel.Dock="Right" />
         </DockPanel>
 
-        <Border Grid.Row="2" BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="4">
+        <Border Grid.Row="3" BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="4">
             <ListBox x:Name="LogListBox"
                      FontFamily="Consolas"
                      FontSize="12"
