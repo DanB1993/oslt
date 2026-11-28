@@ -90,16 +90,29 @@ public partial class MainWindow : Window
                 return;
 
             _trafficManager = new TrafficManager(new[] { selectedProvider }, _injector);
-            await _injector.ConnectAsync();
-            _isRunning = true;
-            ProviderComboBox.IsEnabled = false;
-            ToggleButton.Content = "Stop Traffic";
-            StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
-            UpdateFlightConnectedFlag(_injector.IsConnected);
-            AppendLog($"Connected to simulator. Using provider: {selectedProvider.Name}.");
+            try
+            {
+                await _injector.ConnectAsync();
+                _isRunning = true;
+                ProviderComboBox.IsEnabled = false;
+                ToggleButton.Content = "Stop Traffic";
+                StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
+                UpdateFlightConnectedFlag(_injector.IsConnected);
+                AppendLog($"Connected to simulator. Using provider: {selectedProvider.Name}.");
 
-            _pollingCts = new CancellationTokenSource();
-            _ = PollTrafficLoopAsync(_pollingCts.Token);
+                _pollingCts = new CancellationTokenSource();
+                _ = PollTrafficLoopAsync(_pollingCts.Token);
+            }
+            catch (Exception ex)
+            {
+                string message = ex.InnerException?.Message ?? ex.Message;
+                _isRunning = false;
+                ProviderComboBox.IsEnabled = true;
+                ToggleButton.Content = "Start Traffic";
+                StatusText.Text = "Status: Connection Failed";
+                UpdateFlightConnectedFlag(false);
+                AppendLog($"Failed to connect: {message}");
+            }
         }
     }
 
