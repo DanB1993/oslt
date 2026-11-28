@@ -66,6 +66,8 @@ public partial class MainWindow : Window
                 _settings.SelectedProviderName,
                 StringComparison.OrdinalIgnoreCase));
         ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
+        RadiusTextBox.Text = _settings.SearchRadiusNm.ToString("F0");
+        IntervalTextBox.Text = _settings.PollingIntervalSeconds.ToString();
 
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
         _ = LoadInstalledModelsAsync();
@@ -163,6 +165,21 @@ public partial class MainWindow : Window
         }
 
         _settingsService.Save(_settings);
+    }
+
+    private void SaveSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (double.TryParse(RadiusTextBox.Text, out double radius))
+            _settings.SearchRadiusNm = Math.Clamp(radius, 5.0, 250.0);
+
+        if (int.TryParse(IntervalTextBox.Text, out int interval))
+            _settings.PollingIntervalSeconds = Math.Max(10, interval);
+
+        if (ProviderComboBox.SelectedItem is ITrafficProvider selected && selected.RequiresApiKey)
+            _settings.ApiKeys[selected.Name] = ApiKeyBox.Password;
+
+        _settingsService.Save(_settings);
+        AppendLog($"Settings saved (Radius: {_settings.SearchRadiusNm:F0} NM, Interval: {_settings.PollingIntervalSeconds}s).");
     }
 
     private async void ToggleButton_Click(object sender, RoutedEventArgs e)

@@ -27,11 +27,23 @@
             <Setter Property="Background" Value="#2D2D30" />
             <Setter Property="Foreground" Value="#F3F3F3" />
         </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#252526" />
+            <Setter Property="Foreground" Value="#F3F3F3" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+            <Setter Property="CaretBrush" Value="#F3F3F3" />
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
         <Style TargetType="PasswordBox">
             <Setter Property="Background" Value="#252526" />
             <Setter Property="Foreground" Value="#F3F3F3" />
             <Setter Property="BorderBrush" Value="#3F3F46" />
             <Setter Property="CaretBrush" Value="#F3F3F3" />
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Background" Value="#2D2D30" />
+            <Setter Property="Foreground" Value="#D0D0D0" />
+            <Setter Property="Padding" Value="14,6" />
         </Style>
         <Style TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="#2D2D30" />
@@ -46,11 +58,7 @@
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="2*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="1*" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,14">
@@ -75,72 +83,97 @@
             </StackPanel>
         </DockPanel>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" Foreground="#F3F3F3" />
-            <ComboBox x:Name="ProviderComboBox"
-                      Width="250"
-                      Height="30"
-                      DisplayMemberPath="Name"
-                      SelectionChanged="ProviderComboBox_SelectionChanged" />
-            <StackPanel x:Name="ApiKeyPanel" Orientation="Horizontal" Margin="16,0,0,0" Visibility="Collapsed">
-                <TextBlock Text="API Key:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="14" Foreground="#F3F3F3" />
-                <PasswordBox x:Name="ApiKeyBox" Width="220" Height="30" VerticalContentAlignment="Center" />
-            </StackPanel>
-        </StackPanel>
+        <TabControl Grid.Row="1" Background="#1E1E1E" BorderBrush="#333333">
+            <TabItem Header="Live Traffic">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="2*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1*" />
+                    </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
-            <Button x:Name="ToggleButton" Content="Start Traffic" Width="130" Height="34" Background="#0078D4" BorderBrush="#0078D4" Click="ToggleButton_Click" DockPanel.Dock="Left" />
-            <TextBlock x:Name="StatusText" Text="Status: Disconnected" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" Foreground="#D0D0D0" DockPanel.Dock="Left" />
-            <TextBlock x:Name="TrafficCountText" Text="Active Flights: 0" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" Foreground="#4EC9B0" DockPanel.Dock="Right" />
-        </DockPanel>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+                        <Button x:Name="ToggleButton" Content="Start Traffic" Width="130" Height="34" Background="#0078D4" BorderBrush="#0078D4" Click="ToggleButton_Click" DockPanel.Dock="Left" />
+                        <TextBlock x:Name="StatusText" Text="Status: Disconnected" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" Foreground="#D0D0D0" DockPanel.Dock="Left" />
+                        <TextBlock x:Name="TrafficCountText" Text="Active Flights: 0" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14" Foreground="#4EC9B0" DockPanel.Dock="Right" />
+                    </DockPanel>
 
-        <Border Grid.Row="3" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="4" Margin="0,0,0,12">
-            <DataGrid x:Name="TrafficDataGrid"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      Background="#252526"
-                      Foreground="#F3F3F3"
-                      RowBackground="#252526"
-                      AlternatingRowBackground="#2A2A2D"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="#333333"
-                      BorderThickness="0"
-                      HeadersVisibility="Column"
-                      CanUserAddRows="False"
-                      CanUserDeleteRows="False">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Callsign" Binding="{Binding Callsign}" Width="110" />
-                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="75" />
-                    <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="75" />
-                    <DataGridTextColumn Header="Dest" Binding="{Binding Destination}" Width="75" />
-                    <DataGridTextColumn Header="Altitude" Binding="{Binding Altitude}" Width="95" />
-                    <DataGridTextColumn Header="Speed" Binding="{Binding Speed}" Width="85" />
-                    <DataGridTextColumn Header="Heading" Binding="{Binding Heading}" Width="80" />
-                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" />
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
+                    <Border Grid.Row="1" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="4" Margin="0,0,0,12">
+                        <DataGrid x:Name="TrafficDataGrid"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  Background="#252526"
+                                  Foreground="#F3F3F3"
+                                  RowBackground="#252526"
+                                  AlternatingRowBackground="#2A2A2D"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#333333"
+                                  BorderThickness="0"
+                                  HeadersVisibility="Column"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Callsign" Binding="{Binding Callsign}" Width="110" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="75" />
+                                <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="75" />
+                                <DataGridTextColumn Header="Dest" Binding="{Binding Destination}" Width="75" />
+                                <DataGridTextColumn Header="Altitude" Binding="{Binding Altitude}" Width="95" />
+                                <DataGridTextColumn Header="Speed" Binding="{Binding Speed}" Width="85" />
+                                <DataGridTextColumn Header="Heading" Binding="{Binding Heading}" Width="80" />
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
 
-        <DockPanel Grid.Row="4" Margin="0,0,0,6" LastChildFill="False">
-            <TextBlock Text="Session Log" FontSize="13" FontWeight="SemiBold" Foreground="#A0A0A0" VerticalAlignment="Center" DockPanel.Dock="Left" />
-            <Button Content="Clear Log" Width="85" Height="26" FontSize="12" Click="ClearLog_Click" DockPanel.Dock="Right" />
-        </DockPanel>
+                    <DockPanel Grid.Row="2" Margin="0,0,0,6" LastChildFill="False">
+                        <TextBlock Text="Session Log" FontSize="13" FontWeight="SemiBold" Foreground="#A0A0A0" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                        <Button Content="Clear Log" Width="85" Height="26" FontSize="12" Click="ClearLog_Click" DockPanel.Dock="Right" />
+                    </DockPanel>
 
-        <Border Grid.Row="5" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="4">
-            <ListBox x:Name="LogListBox"
-                     Background="#252526"
-                     Foreground="#DCDCDC"
-                     FontFamily="Consolas"
-                     FontSize="12"
-                     BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Border>
+                    <Border Grid.Row="3" Background="#252526" BorderBrush="#333333" BorderThickness="1" CornerRadius="4">
+                        <ListBox x:Name="LogListBox"
+                                 Background="#252526"
+                                 Foreground="#DCDCDC"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Settings">
+                <StackPanel Margin="20" MaxWidth="480" HorizontalAlignment="Left">
+                    <TextBlock Text="Traffic Provider" FontSize="15" FontWeight="SemiBold" Foreground="#F3F3F3" Margin="0,0,0,8" />
+                    <ComboBox x:Name="ProviderComboBox"
+                              Width="280"
+                              Height="32"
+                              HorizontalAlignment="Left"
+                              DisplayMemberPath="Name"
+                              SelectionChanged="ProviderComboBox_SelectionChanged" />
+
+                    <StackPanel x:Name="ApiKeyPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                        <TextBlock Text="API Key" FontSize="13" Foreground="#D0D0D0" Margin="0,0,0,4" />
+                        <PasswordBox x:Name="ApiKeyBox" Width="280" Height="30" HorizontalAlignment="Left" VerticalContentAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="Search Radius (NM)" FontSize="15" FontWeight="SemiBold" Foreground="#F3F3F3" Margin="0,20,0,6" />
+                    <TextBox x:Name="RadiusTextBox" Width="120" Height="30" HorizontalAlignment="Left" Text="60" />
+
+                    <TextBlock Text="Polling Interval (seconds)" FontSize="15" FontWeight="SemiBold" Foreground="#F3F3F3" Margin="0,16,0,6" />
+                    <TextBox x:Name="IntervalTextBox" Width="120" Height="30" HorizontalAlignment="Left" Text="60" />
+
+                    <Button Content="Save Settings" Width="130" Height="34" Margin="0,24,0,0" HorizontalAlignment="Left" Background="#0078D4" BorderBrush="#0078D4" Click="SaveSettings_Click" />
+                </StackPanel>
+            </TabItem>
+        </TabControl>
     </Grid>
 </Window>
