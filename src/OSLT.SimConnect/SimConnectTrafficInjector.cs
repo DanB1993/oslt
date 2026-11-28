@@ -208,9 +208,6 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
         }
 
-        _interpolationCts = new CancellationTokenSource();
-        _ = RunInterpolationLoopAsync(_interpolationCts.Token);
-
         return Task.CompletedTask;
     }
 
@@ -311,11 +308,6 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         double desiredPos = state.OnGround ? 0.0 : 0.35;
                         OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) as '{title}'...");
                         SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, 100, planPathNoExt, desiredPos, false, requestId);
-                    }
-                    else
-                    {
-                        OnLog?.Invoke($"Spawning {tailNumber} as '{title}'...");
-                        SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
                     }
                 }
             }
