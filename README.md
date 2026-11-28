@@ -3,7 +3,7 @@
 **OSLT (Open Source Live Traffic)** is an open-source Windows application that injects real-time, live air traffic data into **Microsoft Flight Simulator (MSFS 2020 & MSFS 2024)**.
 
 ## Features (Planned & In Progress)
-- **Live Traffic Injection**: Spawns and updates AI aircraft in MSFS 2020/2024 via SimConnect (scaffolded).
+- **Live Traffic Injection**: Spawns, updates, and removes AI aircraft in MSFS 2020/2024 via SimConnect (`AICreateNonATCAircraft`, `SetDataOnSimObject`, `AIRemoveObject`).
 - **Pluggable Data Providers**: Modular `ITrafficProvider` interface supporting multiple live ADS-B / flight tracking sources (OpenSky Network implemented).
 - **Smart Model Matching**: `AircraftCfgScanner` and `ModelMatcher` index installed MSFS `Community` AI packs (FSLTL, AIG, FS Traffic, default) and match aircraft type + airline ICAO codes.
 - **Lightweight Windows UI**: Built with .NET 8 and WPF, featuring a provider selector (with conditional API key input) and a live session log viewer.
