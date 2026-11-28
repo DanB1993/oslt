@@ -1,5 +1,6 @@
 using System.Text;
 using OSLT.Core.Models;
+using OSLT.Core.Services;
 using OSLT.Providers;
 using Xunit;
 
@@ -40,5 +41,48 @@ public class CoreAndProviderTests
         Assert.Equal(-0.4543, aircraft[0].Longitude, 4);
         Assert.False(aircraft[0].OnGround);
         Assert.True(aircraft[0].AltitudeFeet > 32000);
+    }
+
+    [Fact]
+    public void AircraftCfgScanner_Parse_ExtractsTypeTitleAndAirline()
+    {
+        const string cfg = """
+        [GENERAL]
+        icao_type_designator = "A320"
+
+        [FLTSIM.0]
+        title="FSLTL_FAIB_A320_BAW" ; British Airways
+        icao_airline="BAW"
+
+        [FLTSIM.1]
+        title="FSLTL_FAIB_A320_ZZZ"
+        """;
+
+        using var reader = new StringReader(cfg);
+        var models = AircraftCfgScanner.Parse(reader);
+
+        Assert.Equal(2, models.Count);
+        Assert.Equal("FSLTL_FAIB_A320_BAW", models[0].Title);
+        Assert.Equal("A320", models[0].IcaoType);
+        Assert.Equal("BAW", models[0].AirlineIcao);
+        Assert.Null(models[1].AirlineIcao);
+    }
+
+    [Fact]
+    public void ModelMatcher_Match_FollowsExactTypeFallbackChain()
+    {
+        var models = new[]
+        {
+            new InstalledModel("FSLTL_A320_Generic", "A320", null),
+            new InstalledModel("FSLTL_A320_BAW", "A320", "BAW"),
+            new InstalledModel("FSLTL_B738_DAL", "B738", "DAL")
+        };
+
+        var matcher = new ModelMatcher(models, "Default_Fallback");
+
+        Assert.Equal("FSLTL_A320_BAW", matcher.Match("A320", "BAW"));
+        Assert.Equal("FSLTL_A320_Generic", matcher.Match("A320", "AFR"));
+        Assert.Equal("FSLTL_B738_DAL", matcher.Match("B738", "UAL"));
+        Assert.Equal("Default_Fallback", matcher.Match("A388", "UAE"));
     }
 }
