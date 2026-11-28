@@ -166,21 +166,26 @@ public partial class MainWindow : Window
                         }
                     }
 
+                    var sortedAircraft = aircraft
+                        .OrderBy(ac => DistanceSquared(lat, lon, ac.Latitude, ac.Longitude))
+                        .ToList();
+
                     Dispatcher.Invoke(() =>
                     {
                         _trafficRows.Clear();
-                        foreach (var ac in aircraft)
+                        foreach (var ac in sortedAircraft)
                         {
                             _trafficRows.Add(new TrafficRow(
                                 string.IsNullOrWhiteSpace(ac.Callsign) ? ac.Icao24 : ac.Callsign,
                                 ac.AircraftType ?? "-",
-                                $"{ac.Origin ?? "?"} -> {ac.Destination ?? "?"}",
+                                ac.Origin ?? "?",
+                                ac.Destination ?? "?",
                                 $"{ac.AltitudeFeet:N0} ft",
                                 $"{ac.GroundSpeedKnots:F0} kts",
                                 $"{ac.HeadingDegrees:F0}°",
                                 ac.OnGround ? "Ground" : "Airborne"));
                         }
-                        TrafficCountText.Text = $"Active Flights: {aircraft.Count}";
+                        TrafficCountText.Text = $"Active Flights: {sortedAircraft.Count}";
                     });
                 }
             }
@@ -229,10 +234,18 @@ public partial class MainWindow : Window
         });
     }
 
+    private static double DistanceSquared(double lat1, double lon1, double lat2, double lon2)
+    {
+        double dLat = lat2 - lat1;
+        double dLon = (lon2 - lon1) * Math.Cos(lat1 * Math.PI / 180.0);
+        return dLat * dLat + dLon * dLon;
+    }
+
     private sealed record TrafficRow(
         string Callsign,
         string Type,
-        string Route,
+        string Origin,
+        string Destination,
         string Altitude,
         string Speed,
         string Heading,

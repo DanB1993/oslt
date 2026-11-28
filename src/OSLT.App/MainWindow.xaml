@@ -101,11 +101,12 @@
                       CanUserDeleteRows="False">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Callsign" Binding="{Binding Callsign}" Width="110" />
-                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="80" />
-                    <DataGridTextColumn Header="Route" Binding="{Binding Route}" Width="130" />
-                    <DataGridTextColumn Header="Altitude" Binding="{Binding Altitude}" Width="100" />
-                    <DataGridTextColumn Header="Speed" Binding="{Binding Speed}" Width="90" />
-                    <DataGridTextColumn Header="Heading" Binding="{Binding Heading}" Width="85" />
+                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="75" />
+                    <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="75" />
+                    <DataGridTextColumn Header="Dest" Binding="{Binding Destination}" Width="75" />
+                    <DataGridTextColumn Header="Altitude" Binding="{Binding Altitude}" Width="95" />
+                    <DataGridTextColumn Header="Speed" Binding="{Binding Speed}" Width="85" />
+                    <DataGridTextColumn Header="Heading" Binding="{Binding Heading}" Width="80" />
                     <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>
