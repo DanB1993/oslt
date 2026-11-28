@@ -102,6 +102,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
     private static extern int SimConnect_AICreateParkedATCAircraft(IntPtr hSimConnect, string szContainerTitle, string szTailNumber, string szAirportID, uint RequestID);
 
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern int SimConnect_AIReleaseControl(IntPtr hSimConnect, uint ObjectID, uint RequestID);
+
     static SimConnectTrafficInjector()
     {
         NativeLibrary.SetDllImportResolver(typeof(SimConnectTrafficInjector).Assembly, (libraryName, assembly, searchPath) =>
@@ -387,6 +390,10 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                 _activeAircraft.TryGetValue(icao24, out var tracked))
             {
                 tracked.SimObjectId = assigned.dwObjectID;
+                if (!tracked.IsParked)
+                {
+                    SimConnect_AIReleaseControl(_hSimConnect, assigned.dwObjectID, Interlocked.Increment(ref _nextRequestId));
+                }
                 OnLog?.Invoke($"Spawned {icao24} in MSFS (SimObjectID: {assigned.dwObjectID}).");
             }
         }
