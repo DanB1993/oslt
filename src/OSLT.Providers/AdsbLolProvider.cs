@@ -66,18 +66,27 @@ public sealed class AdsbLolProvider : ITrafficProvider
             double lon = lonEl.GetDouble();
 
             bool onGround = false;
-            double altFeet = 0.0;
+            double? altFeet = null;
             if (item.TryGetProperty("alt_baro", out var altEl))
             {
                 if (altEl.ValueKind == JsonValueKind.String && string.Equals(altEl.GetString(), "ground", StringComparison.OrdinalIgnoreCase))
                 {
                     onGround = true;
+                    altFeet = 0.0;
                 }
                 else if (altEl.ValueKind == JsonValueKind.Number)
                 {
                     altFeet = altEl.GetDouble();
                 }
             }
+
+            if (altFeet is null && item.TryGetProperty("alt_geom", out var geomEl) && geomEl.ValueKind == JsonValueKind.Number)
+            {
+                altFeet = geomEl.GetDouble();
+            }
+
+            if (altFeet is null)
+                continue;
 
             double gsKnots = item.TryGetProperty("gs", out var gsEl) && gsEl.ValueKind == JsonValueKind.Number ? gsEl.GetDouble() : 0.0;
             double track = item.TryGetProperty("track", out var trkEl) && trkEl.ValueKind == JsonValueKind.Number ? trkEl.GetDouble() : 0.0;
@@ -92,7 +101,7 @@ public sealed class AdsbLolProvider : ITrafficProvider
                 Callsign = callsign,
                 Latitude = lat,
                 Longitude = lon,
-                AltitudeFeet = altFeet,
+                AltitudeFeet = altFeet.Value,
                 GroundSpeedKnots = gsKnots,
                 HeadingDegrees = track,
                 VerticalSpeedFpm = baroRate,
