@@ -39,10 +39,16 @@ public partial class MainWindow : Window
 
         _providers = new ITrafficProvider[]
         {
-            new OpenSkyProvider()
+            new OpenSkyProvider(),
+            new AdsbLolProvider()
         };
 
-        ProviderComboBox.ItemsSource = _providers;
+        ProviderComboBox.ItemsSource = new object[]
+        {
+            new { Name = "All Free (OpenSky + adsb.lol)" },
+            _providers[0],
+            _providers[1]
+        };
         ProviderComboBox.SelectedIndex = 0;
 
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
@@ -90,20 +96,24 @@ public partial class MainWindow : Window
         }
         else
         {
-            if (ProviderComboBox.SelectedItem is not ITrafficProvider selectedProvider)
-                return;
+            var activeProviders = ProviderComboBox.SelectedItem is ITrafficProvider singleProvider
+                ? new[] { singleProvider }
+                : _providers.ToArray();
+            string providerLabel = ProviderComboBox.SelectedItem is ITrafficProvider sp
+                ? sp.Name
+                : "All Free (OpenSky + adsb.lol)";
 
-            _trafficManager = new TrafficManager(new[] { selectedProvider }, _injector);
+            _trafficManager = new TrafficManager(activeProviders, _injector);
             try
             {
                 await _injector.ConnectAsync();
                 _isRunning = true;
                 ProviderComboBox.IsEnabled = false;
                 ToggleButton.Content = "Stop Traffic";
-                StatusText.Text = $"Status: Connected ({selectedProvider.Name})";
+                StatusText.Text = $"Status: Connected ({providerLabel})";
                 UpdateFlightConnectedFlag(_injector.IsConnected);
                 string simPath = SimConnectTrafficInjector.FindNativeSimConnectDll() ?? "System PATH";
-                AppendLog($"Connected to simulator ({simPath}). Using provider: {selectedProvider.Name}.");
+                AppendLog($"Connected to simulator ({simPath}). Using provider: {providerLabel}.");
 
                 _pollingCts = new CancellationTokenSource();
                 _ = PollTrafficLoopAsync(_pollingCts.Token);
