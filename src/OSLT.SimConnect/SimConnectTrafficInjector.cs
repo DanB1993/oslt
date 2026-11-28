@@ -105,6 +105,17 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
     private static extern int SimConnect_AIReleaseControl(IntPtr hSimConnect, uint ObjectID, uint RequestID);
 
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_AICreateEnrouteATCAircraft(
+        IntPtr hSimConnect,
+        string szContainerTitle,
+        string szTailNumber,
+        int iFlightNumber,
+        string szFlightPlanPath,
+        double dDesiredPosition,
+        [MarshalAs(UnmanagedType.Bool)] bool bTouchAndGo,
+        uint RequestID);
+
     static SimConnectTrafficInjector()
     {
         NativeLibrary.SetDllImportResolver(typeof(SimConnectTrafficInjector).Assembly, (libraryName, assembly, searchPath) =>
@@ -294,8 +305,18 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         OnGround = state.OnGround ? 1u : 0u
                     };
 
-                    OnLog?.Invoke($"Spawning {tailNumber} as '{title}'...");
-                    SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
+                    if (!string.IsNullOrWhiteSpace(state.Origin) && !string.IsNullOrWhiteSpace(state.Destination))
+                    {
+                        string planPathNoExt = EnsureFlightPlanFile(state.Origin, state.Destination, state.AltitudeFeet);
+                        double desiredPos = state.OnGround ? 0.0 : 0.35;
+                        OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) as '{title}'...");
+                        SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, 100, planPathNoExt, desiredPos, false, requestId);
+                    }
+                    else
+                    {
+                        OnLog?.Invoke($"Spawning {tailNumber} as '{title}'...");
+                        SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
+                    }
                 }
             }
         }
@@ -306,6 +327,45 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         }
 
         return Task.CompletedTask;
+    }
+
+    private static string EnsureFlightPlanFile(string origin, string destination, double altitudeFeet)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "OSLT");
+        Directory.CreateDirectory(dir);
+        string safeOrigin = origin.Trim().ToUpperInvariant();
+        string safeDest = destination.Trim().ToUpperInvariant();
+        string basePath = Path.Combine(dir, $"{safeOrigin}_{safeDest}");
+        string plnPath = basePath + ".pln";
+
+        if (!File.Exists(plnPath))
+        {
+            int cruiseAlt = Math.Max(5000, (int)Math.Round(altitudeFeet / 1000.0) * 1000);
+            string xml = $"""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <SimBase.Document Type="AceXML" version="1,0">
+                  <Descr>AceXML Document</Descr>
+                  <FlightPlan.FlightPlan>
+                    <Title>{safeOrigin} to {safeDest}</Title>
+                    <FPType>IFR</FPType>
+                    <CruisingAlt>{cruiseAlt}</CruisingAlt>
+                    <DepartureID>{safeOrigin}</DepartureID>
+                    <DestinationID>{safeDest}</DestinationID>
+                    <ATCWaypoint id="{safeOrigin}">
+                      <ATCWaypointType>Airport</ATCWaypointType>
+                      <ICAO><ICAOIdent>{safeOrigin}</ICAOIdent></ICAO>
+                    </ATCWaypoint>
+                    <ATCWaypoint id="{safeDest}">
+                      <ATCWaypointType>Airport</ATCWaypointType>
+                      <ICAO><ICAOIdent>{safeDest}</ICAOIdent></ICAO>
+                    </ATCWaypoint>
+                  </FlightPlan.FlightPlan>
+                </SimBase.Document>
+                """;
+            File.WriteAllText(plnPath, xml);
+        }
+
+        return basePath;
     }
 
     public Task SpawnParkedAircraftAsync(string airportIcao, IReadOnlyList<AircraftState> candidates, int maxParked = 15, CancellationToken cancellationToken = default)
@@ -394,10 +454,6 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                 _activeAircraft.TryGetValue(icao24, out var tracked))
             {
                 tracked.SimObjectId = assigned.dwObjectID;
-                if (!tracked.IsParked)
-                {
-                    SimConnect_AIReleaseControl(_hSimConnect, assigned.dwObjectID, Interlocked.Increment(ref _nextRequestId));
-                }
                 OnLog?.Invoke($"Spawned {icao24} in MSFS (SimObjectID: {assigned.dwObjectID}).");
             }
         }
