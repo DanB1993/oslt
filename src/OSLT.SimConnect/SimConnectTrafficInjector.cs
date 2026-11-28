@@ -88,6 +88,45 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall)]
     private static extern int SimConnect_AIRemoveObject(IntPtr hSimConnect, uint ObjectID, uint RequestID);
 
+    static SimConnectTrafficInjector()
+    {
+        NativeLibrary.SetDllImportResolver(typeof(SimConnectTrafficInjector).Assembly, (libraryName, assembly, searchPath) =>
+        {
+            if (libraryName.Equals("SimConnect.dll", StringComparison.OrdinalIgnoreCase))
+            {
+                string? path = FindNativeSimConnectDll();
+                if (path is not null && NativeLibrary.TryLoad(path, out IntPtr handle))
+                {
+                    return handle;
+                }
+            }
+
+            return IntPtr.Zero;
+        });
+    }
+
+    private static string? FindNativeSimConnectDll()
+    {
+        var candidates = new List<string>
+        {
+            Path.Combine(AppContext.BaseDirectory, "SimConnect.dll"),
+            @"C:\XboxGames\Microsoft Flight Simulator\Content\SimConnect.dll",
+            @"C:\XboxGames\Microsoft Flight Simulator 2024\Content\SimConnect.dll",
+            @"C:\Program Files (x86)\Steam\steamapps\common\MicrosoftFlightSimulator\SimConnect.dll",
+            @"C:\Program Files (x86)\Steam\steamapps\common\Microsoft Flight Simulator 2024\SimConnect.dll",
+            @"C:\MSFS SDK\SimConnect SDK\lib\SimConnect.dll",
+            @"C:\MSFS 2024 SDK\SimConnect SDK\lib\SimConnect.dll"
+        };
+
+        string? msfsSdkEnv = Environment.GetEnvironmentVariable("MSFS_SDK");
+        if (!string.IsNullOrWhiteSpace(msfsSdkEnv))
+        {
+            candidates.Insert(1, Path.Combine(msfsSdkEnv, "SimConnect SDK", "lib", "SimConnect.dll"));
+        }
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
     public SimConnectTrafficInjector(ModelMatcher? modelMatcher = null)
     {
         _modelMatcher = modelMatcher ?? new ModelMatcher(Array.Empty<InstalledModel>());
