@@ -19,10 +19,12 @@ public partial class MainWindow : Window
     private SimConnectTrafficInjector _injector = new();
     private readonly IReadOnlyList<ITrafficProvider> _providers;
     private readonly AdsbdbRouteEnricher _routeEnricher = new();
+    private readonly OpenSkyAirportService _airportService = new();
     private readonly ObservableCollection<string> _logs = new();
     private TrafficManager? _trafficManager;
     private CancellationTokenSource? _pollingCts;
     private bool _isRunning;
+    private bool _parkedSpawned;
 
     public MainWindow()
     {
@@ -135,6 +137,23 @@ public partial class MainWindow : Window
                     var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(3), cancellationToken);
                     aircraft = await _routeEnricher.EnrichAsync(aircraft, cancellationToken);
                     AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
+                    if (!_parkedSpawned)
+                    {
+                        _parkedSpawned = true;
+                        string? nearestIcao = aircraft
+                            .Select(a => a.Destination ?? a.Origin)
+                            .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code));
+                        if (!string.IsNullOrWhiteSpace(nearestIcao))
+                        {
+                            var arrivals = await _airportService.GetRecentArrivalsAsync(nearestIcao, DateTimeOffset.UtcNow, cancellationToken);
+                            if (arrivals.Count > 0)
+                            {
+                                AppendLog($"Spawning up to 15 historic parked aircraft at {nearestIcao} (from {arrivals.Count} 24h arrivals)...");
+                                await _injector.SpawnParkedAircraftAsync(nearestIcao, arrivals, 15, cancellationToken);
+                            }
+                        }
+                    }
+
                     foreach (var ac in aircraft)
                     {
                         string callsign = string.IsNullOrWhiteSpace(ac.Callsign) ? ac.Icao24 : ac.Callsign;
