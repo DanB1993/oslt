@@ -34,6 +34,12 @@ public sealed record AircraftState
     /// <summary>ICAO airline code (e.g., "BAW", "DAL").</summary>
     public string? AirlineIcao { get; init; }
 
+    /// <summary>Origin airport ICAO code, if known.</summary>
+    public string? Origin { get; init; }
+
+    /// <summary>Destination airport ICAO code, if known.</summary>
+    public string? Destination { get; init; }
+
     /// <summary>UTC timestamp of the last position update.</summary>
     public DateTimeOffset TimestampUtc { get; init; } = DateTimeOffset.UtcNow;
 }

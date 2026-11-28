@@ -20,6 +20,12 @@ public sealed class TrafficManager
 
     public async Task<int> UpdateTrafficAsync(BoundingBox bounds, TimeSpan staleAfter, CancellationToken cancellationToken = default)
     {
+        var list = await UpdateTrafficWithDetailsAsync(bounds, staleAfter, cancellationToken);
+        return list.Count;
+    }
+
+    public async Task<IReadOnlyList<AircraftState>> UpdateTrafficWithDetailsAsync(BoundingBox bounds, TimeSpan staleAfter, CancellationToken cancellationToken = default)
+    {
         var merged = new Dictionary<string, AircraftState>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var provider in _providers)
@@ -41,6 +47,6 @@ public sealed class TrafficManager
             await _injector.RemoveStaleTrafficAsync(DateTimeOffset.UtcNow - staleAfter, cancellationToken);
         }
 
-        return aircraftList.Count;
+        return aircraftList;
     }
 }

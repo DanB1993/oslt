@@ -128,8 +128,14 @@ public partial class MainWindow : Window
             {
                 if (_trafficManager is not null)
                 {
-                    int count = await _trafficManager.UpdateTrafficAsync(bounds, TimeSpan.FromMinutes(2), cancellationToken);
-                    AppendLog($"Polled {count} live aircraft within 60 NM.");
+                    var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(bounds, TimeSpan.FromMinutes(2), cancellationToken);
+                    AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
+                    foreach (var ac in aircraft)
+                    {
+                        string callsign = string.IsNullOrWhiteSpace(ac.Callsign) ? ac.Icao24 : ac.Callsign;
+                        string route = $"{ac.Origin ?? "?"}->{ac.Destination ?? "?"}";
+                        AppendLog($"  {callsign} | {route} | Alt: {ac.AltitudeFeet:F0} ft | Spd: {ac.GroundSpeedKnots:F0} kts");
+                    }
                 }
             }
             catch (OperationCanceledException)
