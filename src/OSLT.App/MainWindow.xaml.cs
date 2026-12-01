@@ -68,6 +68,8 @@ public partial class MainWindow : Window
         ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
         RadiusTextBox.Text = _settings.SearchRadiusNm.ToString("F0");
         IntervalTextBox.Text = _settings.PollingIntervalSeconds.ToString();
+        var ver = GitHubUpdateService.CurrentVersion;
+        AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
 
         AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
         _ = LoadInstalledModelsAsync();
@@ -98,6 +100,14 @@ public partial class MainWindow : Window
         {
             CheckUpdatesButton.IsEnabled = true;
             CheckUpdatesButton.Content = "Check for Updates";
+        }
+    }
+
+    private void OpenUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string url })
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
         }
     }
 
