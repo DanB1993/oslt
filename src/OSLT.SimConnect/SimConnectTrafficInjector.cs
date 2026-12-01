@@ -243,6 +243,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
         foreach (var state in aircraft)
         {
+            if (state.OnGround || state.AltitudeFeet <= 100)
+                continue;
+
             if (_activeAircraft.TryGetValue(state.Icao24, out var tracked))
             {
                 tracked.LastSeenUtc = state.TimestampUtc;
