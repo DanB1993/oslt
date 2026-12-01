@@ -255,7 +255,7 @@ public partial class MainWindow : Window
                         TimeSpan.FromMinutes(5),
                         cancellationToken,
                         _routeEnricher.EnrichAsync);
-                    AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");
+                    AppendLog($"Polled {aircraft.Count} live aircraft within {radiusNm:F0} NM:");
                     if (!_parkedSpawned)
                     {
                         _parkedSpawned = true;
