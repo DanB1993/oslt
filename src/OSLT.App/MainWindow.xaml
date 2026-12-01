@@ -155,6 +155,10 @@
                     <TextBlock Text="Live ADS-B traffic injection for MSFS 2020 / 2024" FontSize="12" Foreground="#9A9A9A" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="CheckUpdatesButton"
+                            Content="Check for Updates"
+                            Margin="0,0,10,0"
+                            Click="CheckUpdatesButton_Click" />
                     <Button x:Name="UpdateButton"
                             Content="Update Available"
                             Background="#107C10"

@@ -74,6 +74,33 @@ public partial class MainWindow : Window
         _ = CheckForUpdatesAsync();
     }
 
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesButton.IsEnabled = false;
+        CheckUpdatesButton.Content = "Checking...";
+        try
+        {
+            var update = await _updateService.CheckForUpdateAsync();
+            if (update is not null)
+            {
+                _pendingUpdate = update;
+                UpdateButton.Content = $"Update ({update.TagName})";
+                UpdateButton.Visibility = Visibility.Visible;
+                AppendLog($"Update available: {update.TagName}. Click 'Update ({update.TagName})' to install.");
+            }
+            else
+            {
+                var ver = GitHubUpdateService.CurrentVersion;
+                AppendLog($"You're up to date (v{ver.Major}.{ver.Minor}.{ver.Build}).");
+            }
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+            CheckUpdatesButton.Content = "Check for Updates";
+        }
+    }
+
     private async Task CheckForUpdatesAsync()
     {
         var update = await _updateService.CheckForUpdateAsync();
