@@ -305,8 +305,12 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         OnGround = state.OnGround ? 1u : 0u
                     };
 
-                    OnLog?.Invoke($"Spawning {tailNumber} at {state.AltitudeFeet:N0} ft ({state.Latitude:F3}, {state.Longitude:F3}) as '{title}'...");
-                    SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
+                    if (!string.IsNullOrWhiteSpace(state.Origin) && !string.IsNullOrWhiteSpace(state.Destination))
+                    {
+                        string planPathNoExt = EnsureFlightPlanFile(state.Origin, state.Destination, state.Latitude, state.Longitude, state.AltitudeFeet);
+                        OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) at {state.AltitudeFeet:N0} ft as '{title}'...");
+                        SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, 100, planPathNoExt, 0.35, false, requestId);
+                    }
                 }
             }
         }
@@ -319,7 +323,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         return Task.CompletedTask;
     }
 
-    private static string EnsureFlightPlanFile(string origin, string destination, double altitudeFeet)
+    private static string EnsureFlightPlanFile(string origin, string destination, double lat, double lon, double altitudeFeet)
     {
         string dir = Path.Combine(Path.GetTempPath(), "OSLT");
         Directory.CreateDirectory(dir);
@@ -331,6 +335,9 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         if (!File.Exists(plnPath))
         {
             int cruiseAlt = Math.Max(5000, (int)Math.Round(altitudeFeet / 1000.0) * 1000);
+            string latHem = lat >= 0 ? "N" : "S";
+            string lonHem = lon >= 0 ? "E" : "W";
+            string worldPos = $"{latHem}{Math.Abs(lat):F4}*,{lonHem}{Math.Abs(lon):F4}*,+{cruiseAlt:F2}";
             string xml = $"""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <SimBase.Document Type="AceXML" version="1,0">
@@ -343,10 +350,12 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                     <DestinationID>{safeDest}</DestinationID>
                     <ATCWaypoint id="{safeOrigin}">
                       <ATCWaypointType>Airport</ATCWaypointType>
+                      <WorldPosition>{worldPos}</WorldPosition>
                       <ICAO><ICAOIdent>{safeOrigin}</ICAOIdent></ICAO>
                     </ATCWaypoint>
                     <ATCWaypoint id="{safeDest}">
                       <ATCWaypointType>Airport</ATCWaypointType>
+                      <WorldPosition>{worldPos}</WorldPosition>
                       <ICAO><ICAOIdent>{safeDest}</ICAOIdent></ICAO>
                     </ATCWaypoint>
                   </FlightPlan.FlightPlan>
