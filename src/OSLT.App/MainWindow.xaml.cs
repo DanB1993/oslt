@@ -252,7 +252,7 @@ public partial class MainWindow : Window
                     bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(lat, lon, radiusNm);
                     var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(
                         bounds,
-                        TimeSpan.FromMinutes(3),
+                        TimeSpan.FromMinutes(5),
                         cancellationToken,
                         _routeEnricher.EnrichAsync);
                     AppendLog($"Polled {aircraft.Count} live aircraft within 60 NM:");

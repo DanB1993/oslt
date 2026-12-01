@@ -302,13 +302,8 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         OnGround = state.OnGround ? 1u : 0u
                     };
 
-                    if (!string.IsNullOrWhiteSpace(state.Origin) && !string.IsNullOrWhiteSpace(state.Destination))
-                    {
-                        string planPathNoExt = EnsureFlightPlanFile(state.Origin, state.Destination, state.AltitudeFeet);
-                        double desiredPos = state.OnGround ? 0.0 : 0.35;
-                        OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) as '{title}'...");
-                        SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, 100, planPathNoExt, desiredPos, false, requestId);
-                    }
+                    OnLog?.Invoke($"Spawning {tailNumber} at {state.AltitudeFeet:N0} ft ({state.Latitude:F3}, {state.Longitude:F3}) as '{title}'...");
+                    SimConnect_AICreateNonATCAircraft(_hSimConnect, title, tailNumber, initPos, requestId);
                 }
             }
         }
