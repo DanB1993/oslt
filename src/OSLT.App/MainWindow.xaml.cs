@@ -68,6 +68,11 @@ public partial class MainWindow : Window
         ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
         RadiusTextBox.Text = _settings.SearchRadiusNm.ToString("F0");
         IntervalTextBox.Text = _settings.PollingIntervalSeconds.ToString();
+        MaxActiveTextBox.Text = _settings.MaxActiveAircraft.ToString();
+        MaxParkedTextBox.Text = _settings.MaxParkedAircraft.ToString();
+        SpawnParkedCheckBox.IsChecked = _settings.SpawnParkedTraffic;
+        RouteEnrichmentCheckBox.IsChecked = _settings.EnableRouteEnrichment;
+        AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
         var ver = GitHubUpdateService.CurrentVersion;
         AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
 
@@ -160,6 +165,11 @@ public partial class MainWindow : Window
         _injector = new SimConnectTrafficInjector(matcher);
         _injector.OnLog += AppendLog;
         AppendLog($"Indexed {modelCount} AI model(s) from {folderCount} Community folder(s).");
+
+        if (_settings.AutoStartTraffic && !_isRunning)
+        {
+            Dispatcher.Invoke(() => ToggleButton_Click(this, new RoutedEventArgs()));
+        }
     }
 
     private void ProviderComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -190,11 +200,21 @@ public partial class MainWindow : Window
         if (int.TryParse(IntervalTextBox.Text, out int interval))
             _settings.PollingIntervalSeconds = Math.Max(10, interval);
 
+        if (int.TryParse(MaxActiveTextBox.Text, out int maxActive))
+            _settings.MaxActiveAircraft = Math.Clamp(maxActive, 1, 200);
+
+        if (int.TryParse(MaxParkedTextBox.Text, out int maxParked))
+            _settings.MaxParkedAircraft = Math.Clamp(maxParked, 0, 50);
+
+        _settings.SpawnParkedTraffic = SpawnParkedCheckBox.IsChecked == true;
+        _settings.EnableRouteEnrichment = RouteEnrichmentCheckBox.IsChecked == true;
+        _settings.AutoStartTraffic = AutoStartCheckBox.IsChecked == true;
+
         if (ProviderComboBox.SelectedItem is ITrafficProvider selected && selected.RequiresApiKey)
             _settings.ApiKeys[selected.Name] = ApiKeyBox.Password;
 
         _settingsService.Save(_settings);
-        AppendLog($"Settings saved (Radius: {_settings.SearchRadiusNm:F0} NM, Interval: {_settings.PollingIntervalSeconds}s).");
+        AppendLog($"Settings saved (Radius: {_settings.SearchRadiusNm:F0} NM, Interval: {_settings.PollingIntervalSeconds}s, MaxActive: {_settings.MaxActiveAircraft}).");
     }
 
     private async void ToggleButton_Click(object sender, RoutedEventArgs e)
@@ -269,9 +289,9 @@ public partial class MainWindow : Window
                         bounds,
                         TimeSpan.FromMinutes(5),
                         cancellationToken,
-                        _routeEnricher.EnrichAsync);
+                        _settings.EnableRouteEnrichment ? _routeEnricher.EnrichAsync : null);
                     AppendLog($"Polled {aircraft.Count} live aircraft within {radiusNm:F0} NM:");
-                    if (!_parkedSpawned)
+                    if (!_parkedSpawned && _settings.SpawnParkedTraffic && _settings.MaxParkedAircraft > 0)
                     {
                         _parkedSpawned = true;
                         string? nearestIcao = aircraft
@@ -282,14 +302,15 @@ public partial class MainWindow : Window
                             var arrivals = await _airportService.GetRecentArrivalsAsync(nearestIcao, DateTimeOffset.UtcNow, cancellationToken);
                             if (arrivals.Count > 0)
                             {
-                                AppendLog($"Spawning up to 15 historic parked aircraft at {nearestIcao} (from {arrivals.Count} 24h arrivals)...");
-                                await _injector.SpawnParkedAircraftAsync(nearestIcao, arrivals, 15, cancellationToken);
+                                AppendLog($"Spawning up to {_settings.MaxParkedAircraft} historic parked aircraft at {nearestIcao} (from {arrivals.Count} 24h arrivals)...");
+                                await _injector.SpawnParkedAircraftAsync(nearestIcao, arrivals, _settings.MaxParkedAircraft, cancellationToken);
                             }
                         }
                     }
 
                     var sortedAircraft = aircraft
                         .OrderBy(ac => DistanceSquared(lat, lon, ac.Latitude, ac.Longitude))
+                        .Take(Math.Max(1, _settings.MaxActiveAircraft))
                         .ToList();
 
                     Dispatcher.Invoke(() =>

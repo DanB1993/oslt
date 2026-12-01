@@ -264,23 +264,38 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Traffic Provider" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,14" />
-                        <ComboBox Grid.Row="0" Grid.Column="1" x:Name="ProviderComboBox" Height="32" Margin="0,0,0,14" DisplayMemberPath="Name" SelectionChanged="ProviderComboBox_SelectionChanged" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Traffic Provider" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" x:Name="ProviderComboBox" Height="32" Margin="0,0,0,12" DisplayMemberPath="Name" SelectionChanged="ProviderComboBox_SelectionChanged" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="API Key" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,14" Visibility="{Binding Visibility, ElementName=ApiKeyPanel}" />
-                        <StackPanel Grid.Row="1" Grid.Column="1" x:Name="ApiKeyPanel" Margin="0,0,0,14" Visibility="Collapsed">
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="API Key" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" Visibility="{Binding Visibility, ElementName=ApiKeyPanel}" />
+                        <StackPanel Grid.Row="1" Grid.Column="1" x:Name="ApiKeyPanel" Margin="0,0,0,12" Visibility="Collapsed">
                             <PasswordBox x:Name="ApiKeyBox" Height="32" />
                         </StackPanel>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Search Radius (NM)" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,14" />
-                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="RadiusTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,14" Text="60" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Search Radius (NM)" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" />
+                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="RadiusTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,12" Text="60" />
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Polling Interval (sec)" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,20" />
-                        <TextBox Grid.Row="3" Grid.Column="1" x:Name="IntervalTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,20" Text="60" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Polling Interval (sec)" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" />
+                        <TextBox Grid.Row="3" Grid.Column="1" x:Name="IntervalTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,12" Text="60" />
 
-                        <Button Grid.Row="4" Grid.Column="1" Content="Save Settings" Width="130" Height="34" HorizontalAlignment="Left" Background="#0078D4" BorderBrush="#0078D4" FontWeight="SemiBold" Click="SaveSettings_Click" />
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Max Active Aircraft" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" />
+                        <TextBox Grid.Row="4" Grid.Column="1" x:Name="MaxActiveTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,12" Text="50" />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Max Parked Aircraft" FontSize="14" FontWeight="SemiBold" Foreground="#F3F3F3" VerticalAlignment="Center" Margin="0,0,16,12" />
+                        <TextBox Grid.Row="5" Grid.Column="1" x:Name="MaxParkedTextBox" Width="120" Height="32" HorizontalAlignment="Left" Margin="0,0,0,12" Text="15" />
+
+                        <CheckBox Grid.Row="6" Grid.Column="1" x:Name="SpawnParkedCheckBox" Content="Spawn historic parked traffic" Foreground="#F3F3F3" FontSize="13" Margin="0,4,0,10" IsChecked="True" />
+                        <CheckBox Grid.Row="7" Grid.Column="1" x:Name="RouteEnrichmentCheckBox" Content="Enrich flight routes (adsbdb.com)" Foreground="#F3F3F3" FontSize="13" Margin="0,0,0,10" IsChecked="True" />
+                        <CheckBox Grid.Row="8" Grid.Column="1" x:Name="AutoStartCheckBox" Content="Auto-start traffic on launch" Foreground="#F3F3F3" FontSize="13" Margin="0,0,0,18" IsChecked="False" />
+
+                        <Button Grid.Row="9" Grid.Column="1" Content="Save Settings" Width="130" Height="34" HorizontalAlignment="Left" Background="#0078D4" BorderBrush="#0078D4" FontWeight="SemiBold" Click="SaveSettings_Click" />
                     </Grid>
                 </Border>
             </TabItem>

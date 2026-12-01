@@ -8,6 +8,11 @@ public sealed class OsltSettings
     public string SelectedProviderName { get; set; } = "All Free (OpenSky + adsb.lol)";
     public double SearchRadiusNm { get; set; } = 60.0;
     public int PollingIntervalSeconds { get; set; } = 60;
+    public bool SpawnParkedTraffic { get; set; } = true;
+    public int MaxParkedAircraft { get; set; } = 15;
+    public bool EnableRouteEnrichment { get; set; } = true;
+    public int MaxActiveAircraft { get; set; } = 50;
+    public bool AutoStartTraffic { get; set; } = false;
     public string? LastSeenVersion { get; set; }
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
