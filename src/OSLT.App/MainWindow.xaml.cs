@@ -73,6 +73,7 @@ public partial class MainWindow : Window
         SpawnParkedCheckBox.IsChecked = _settings.SpawnParkedTraffic;
         RouteEnrichmentCheckBox.IsChecked = _settings.EnableRouteEnrichment;
         AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
+        CommunityPathTextBox.Text = _settings.CustomCommunityPath ?? string.Empty;
         var ver = GitHubUpdateService.CurrentVersion;
         AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
 
@@ -156,7 +157,7 @@ public partial class MainWindow : Window
     {
         var (folderCount, modelCount, matcher) = await Task.Run(() =>
         {
-            var folders = MsfsPathLocator.FindCommunityFolders();
+            var folders = MsfsPathLocator.FindCommunityFolders(_settings.CustomCommunityPath);
             var scanner = new AircraftCfgScanner();
             var models = folders.SelectMany(scanner.ScanDirectory).ToList();
             return (folders.Count, models.Count, new ModelMatcher(models));
@@ -209,6 +210,7 @@ public partial class MainWindow : Window
         _settings.SpawnParkedTraffic = SpawnParkedCheckBox.IsChecked == true;
         _settings.EnableRouteEnrichment = RouteEnrichmentCheckBox.IsChecked == true;
         _settings.AutoStartTraffic = AutoStartCheckBox.IsChecked == true;
+        _settings.CustomCommunityPath = string.IsNullOrWhiteSpace(CommunityPathTextBox.Text) ? null : CommunityPathTextBox.Text.Trim();
 
         if (ProviderComboBox.SelectedItem is ITrafficProvider selected && selected.RequiresApiKey)
             _settings.ApiKeys[selected.Name] = ApiKeyBox.Password;
