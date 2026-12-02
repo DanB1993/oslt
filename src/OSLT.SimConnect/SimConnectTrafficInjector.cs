@@ -26,11 +26,14 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private const uint SimConnectUnused = 0xFFFFFFFF;
     private const int SimConnectDataTypeFloat64 = 4; // SIMCONNECT_DATATYPE_FLOAT64
     private const uint SimConnectRecvIdException = 1; // SIMCONNECT_RECV_ID_EXCEPTION
+    private const uint SimConnectRecvIdEvent = 4; // SIMCONNECT_RECV_ID_EVENT
     private const uint SimConnectRecvIdSimObjectData = 8; // SIMCONNECT_RECV_ID_SIMOBJECT_DATA
     private const uint SimConnectRecvIdAssignedObjectId = 12; // SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID
+    private const uint PauseEventId = 1;
 
     public event Action<string>? OnLog;
     public (double Latitude, double Longitude)? UserPosition { get; private set; }
+    public bool IsSimPaused { get; private set; }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct InitPosition
@@ -106,15 +109,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private static extern int SimConnect_AIReleaseControl(IntPtr hSimConnect, uint ObjectID, uint RequestID);
 
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
-    private static extern int SimConnect_AICreateEnrouteATCAircraft(
-        IntPtr hSimConnect,
-        string szContainerTitle,
-        string szTailNumber,
-        int iFlightNumber,
-        string szFlightPlanPath,
-        double dDesiredPosition,
-        [MarshalAs(UnmanagedType.Bool)] bool bTouchAndGo,
-        uint RequestID);
+    private static extern int SimConnect_SubscribeToSystemEvent(IntPtr hSimConnect, uint EventID, string SystemEventName);
 
     static SimConnectTrafficInjector()
     {
@@ -203,6 +198,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         SimConnect_AddToDataDefinition(_hSimConnect, UserPositionDefinitionId, "PLANE LONGITUDE", "degrees", SimConnectDataTypeFloat64, 0.0f, SimConnectUnused);
         // Period = 4 (SIMCONNECT_PERIOD_SECOND)
         SimConnect_RequestDataOnSimObject(_hSimConnect, UserPositionRequestId, UserPositionDefinitionId, 0, 4, 0, 0, 0, 0);
+        SimConnect_SubscribeToSystemEvent(_hSimConnect, PauseEventId, "Pause");
         if (_dispatchDelegate is not null)
         {
             SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
@@ -240,6 +236,13 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     {
         if (!IsConnected)
             return Task.CompletedTask;
+
+        if (IsSimPaused)
+        {
+            if (_dispatchDelegate is not null)
+                SimConnect_CallDispatch(_hSimConnect, _dispatchDelegate, IntPtr.Zero);
+            return Task.CompletedTask;
+        }
 
         foreach (var state in aircraft)
         {
@@ -437,6 +440,20 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             uint sendId = (uint)Marshal.ReadInt32(pData, 16);
             uint index = (uint)Marshal.ReadInt32(pData, 20);
             OnLog?.Invoke($"SimConnect exception: code={exceptionCode}, sendId={sendId}, index={index}");
+        }
+        else if (recv.dwID == SimConnectRecvIdEvent && cbData >= 24)
+        {
+            uint eventId = (uint)Marshal.ReadInt32(pData, 12);
+            uint data = (uint)Marshal.ReadInt32(pData, 20);
+            if (eventId == PauseEventId)
+            {
+                bool paused = data != 0;
+                if (paused != IsSimPaused)
+                {
+                    IsSimPaused = paused;
+                    OnLog?.Invoke(paused ? "Sim paused — holding AI spawns." : "Sim unpaused — resuming AI spawns.");
+                }
+            }
         }
         else if (recv.dwID == SimConnectRecvIdSimObjectData && cbData >= 40 + 16)
         {
