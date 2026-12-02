@@ -89,6 +89,23 @@ public sealed class GitHubUpdateService
         }
     }
 
+    public async Task<string?> GetChangelogAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            const string url = "https://raw.githubusercontent.com/DanB1993/oslt/main/CHANGELOG.md";
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            return await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public async Task DownloadAndApplyUpdateAsync(UpdateInfo update, CancellationToken cancellationToken = default)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "OSLT_Update");
