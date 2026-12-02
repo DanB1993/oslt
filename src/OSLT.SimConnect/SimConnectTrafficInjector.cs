@@ -109,6 +109,17 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
     private static extern int SimConnect_AIReleaseControl(IntPtr hSimConnect, uint ObjectID, uint RequestID);
 
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+    private static extern int SimConnect_AICreateEnrouteATCAircraft(
+        IntPtr hSimConnect,
+        string szContainerTitle,
+        string szTailNumber,
+        int iFlightNumber,
+        string szFlightPlanPath,
+        double dDesiredPosition,
+        [MarshalAs(UnmanagedType.Bool)] bool bTouchAndGo,
+        uint RequestID);
+
+    [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
     private static extern int SimConnect_SubscribeToSystemEvent(IntPtr hSimConnect, uint EventID, string SystemEventName);
 
     static SimConnectTrafficInjector()
