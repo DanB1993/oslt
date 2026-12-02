@@ -73,6 +73,7 @@ public partial class MainWindow : Window
         SpawnParkedCheckBox.IsChecked = _settings.SpawnParkedTraffic;
         RouteEnrichmentCheckBox.IsChecked = _settings.EnableRouteEnrichment;
         AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
+        VerboseLoggingCheckBox.IsChecked = _settings.VerboseLogging;
         CommunityPathTextBox.Text = _settings.CustomCommunityPath ?? string.Empty;
         var ver = GitHubUpdateService.CurrentVersion;
         AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
@@ -237,6 +238,7 @@ public partial class MainWindow : Window
         _settings.SpawnParkedTraffic = SpawnParkedCheckBox.IsChecked == true;
         _settings.EnableRouteEnrichment = RouteEnrichmentCheckBox.IsChecked == true;
         _settings.AutoStartTraffic = AutoStartCheckBox.IsChecked == true;
+        _settings.VerboseLogging = VerboseLoggingCheckBox.IsChecked == true;
         _settings.CustomCommunityPath = string.IsNullOrWhiteSpace(CommunityPathTextBox.Text) ? null : CommunityPathTextBox.Text.Trim();
 
         if (ProviderComboBox.SelectedItem is ITrafficProvider selected && selected.RequiresApiKey)
@@ -394,6 +396,15 @@ public partial class MainWindow : Window
     private void ClearLog_Click(object sender, RoutedEventArgs e)
     {
         _logs.Clear();
+    }
+
+    private void CopyLog_Click(object sender, RoutedEventArgs e)
+    {
+        if (_logs.Count > 0)
+        {
+            Clipboard.SetText(string.Join(Environment.NewLine, _logs));
+            AppendLog("Session log copied to clipboard.");
+        }
     }
 
     public void AppendLog(string message)
