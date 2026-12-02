@@ -45,6 +45,7 @@ oslt/
 - **0 AI models indexed**: OSLT automatically reads `InstalledPackagesPath` from MSFS 2020/2024 `UserCfg.opt`. If your `Community` folder is in a non-standard location, set **Community Folder (optional)** in the **Settings** tab.
 - **Connected but no traffic / polling**: Run OSLT as a **normal user** (the same privilege level as MSFS), not as Administrator.
 - **SimConnect `code=22` errors**: MSFS refuses to spawn AI aircraft while the simulator is paused. Unpause the sim and traffic will spawn on the next poll.
+- **Reporting an issue**: Enable **Enable verbose / debug logging** in the **Settings** tab, reproduce the issue, and click **Copy Log** to paste your session log into a GitHub Issue.
 
 ## Contributing
 Contributions are welcome! Please see [ARCHITECTURE.md](ARCHITECTURE.md) for an overview of how providers and SimConnect injection work.
