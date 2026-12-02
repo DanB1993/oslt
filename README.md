@@ -29,7 +29,7 @@ oslt/
 - **MSFS 2020 or MSFS 2024 SDK** (for `Microsoft.FlightSimulator.SimConnect.dll`)
 
 ## Getting Started
-1. **Download a Release**: Grab the latest `OSLT.App.exe` from the [Releases](https://github.com/DanB1993/oslt/releases) page (built automatically on `v*` tags via GitHub Actions).
+1. **Download a Release**: Grab the latest `OSLT-win-x64.zip` from [GitHub Releases](https://github.com/DanB1993/oslt/releases) or [Flightsim.to](https://flightsim.to/addon/120638/oslt-open-source-live-traffic).
 2. **Or build from source**:
    ```bash
    git clone https://github.com/DanB1993/oslt.git
