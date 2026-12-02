@@ -2,6 +2,13 @@
 
 All notable changes to **OSLT (Open Source Live Traffic)** are documented in this file.
 
+## [v1.3.0] - 2026-12-02
+### Added
+- Dark-themed **What's New** changelog modal (`ChangelogWindow`) showing `CHANGELOG.md` after updating.
+- **Sim Pause Detection** via SimConnect `"Pause"` system event to hold AI spawns while MSFS is paused.
+- **Enable verbose / debug logging** toggle in **Settings** and **Copy Log** button in **Live Traffic**.
+- **Flightsim.to** links in `README.md` and the **About** tab.
+
 ## [v1.2.2] - 2026-12-02
 ### Added
 - Auto-read `InstalledPackagesPath` from MSFS 2020 & MSFS 2024 `UserCfg.opt` (MS Store & Steam) so custom `Community` drives are discovered automatically.
