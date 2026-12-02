@@ -41,6 +41,11 @@ oslt/
    ```
 3. On Windows, open `OSLT.sln` in Visual Studio 2022 (or JetBrains Rider), reference `Microsoft.FlightSimulator.SimConnect.dll` in `OSLT.SimConnect`, and run `OSLT.App`.
 
+## Troubleshooting
+- **0 AI models indexed**: OSLT automatically reads `InstalledPackagesPath` from MSFS 2020/2024 `UserCfg.opt`. If your `Community` folder is in a non-standard location, set **Community Folder (optional)** in the **Settings** tab.
+- **Connected but no traffic / polling**: Run OSLT as a **normal user** (the same privilege level as MSFS), not as Administrator.
+- **SimConnect `code=22` errors**: MSFS refuses to spawn AI aircraft while the simulator is paused. Unpause the sim and traffic will spawn on the next poll.
+
 ## Contributing
 Contributions are welcome! Please see [ARCHITECTURE.md](ARCHITECTURE.md) for an overview of how providers and SimConnect injection work.
 
