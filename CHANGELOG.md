@@ -2,6 +2,16 @@
 
 All notable changes to **OSLT (Open Source Live Traffic)** are documented in this file.
 
+## [v1.4.0] - 2026-12-03
+### Added
+- **20 NM No-Spawn Zone & 90 NM Max Spawn Distance** to avoid short-final go-arounds and distant SimConnect rejections.
+- **OpenSky Username / ID & Password / Secret** fields in the **Settings** tab.
+- **Unique Flight Numbers** per aircraft in `AICreateEnrouteATCAircraft`.
+
+### Fixed
+- Wait for real MSFS `UserPosition` before the first poll (no London fallback).
+- Protect `OnGround` / landed aircraft from being deleted mid-taxi.
+
 ## [v1.3.0] - 2026-12-02
 ### Added
 - Dark-themed **What's New** changelog modal (`ChangelogWindow`) showing `CHANGELOG.md` after updating.
