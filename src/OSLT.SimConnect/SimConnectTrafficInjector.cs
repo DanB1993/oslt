@@ -268,6 +268,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                 tracked.AltitudeFeet = state.AltitudeFeet;
                 tracked.HeadingDegrees = state.HeadingDegrees;
                 tracked.GroundSpeedKnots = state.GroundSpeedKnots;
+                tracked.OnGround = state.OnGround;
                 if (tracked.SimObjectId != 0)
                 {
                     var data = new AircraftPositionData
@@ -294,6 +295,13 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             }
             else
             {
+                if (UserPosition is { } userPos)
+                {
+                    double distNm = DistanceNm(userPos.Latitude, userPos.Longitude, state.Latitude, state.Longitude);
+                    if (distNm < 20.0 || distNm > 90.0)
+                        continue;
+                }
+
                 var newTracked = new TrackedAircraft(state.TimestampUtc)
                 {
                     Latitude = state.Latitude,
@@ -424,7 +432,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
         foreach (var kvp in _activeAircraft)
         {
-            if (kvp.Value.IsParked)
+            if (kvp.Value.IsParked || kvp.Value.OnGround)
                 continue;
 
             if (kvp.Value.LastSeenUtc < cutoffUtc && _activeAircraft.TryRemove(kvp.Key, out var removed))
@@ -550,6 +558,13 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         DisconnectAsync().GetAwaiter().GetResult();
     }
 
+    private static double DistanceNm(double lat1, double lon1, double lat2, double lon2)
+    {
+        double dLat = (lat2 - lat1) * 60.0;
+        double dLon = (lon2 - lon1) * 60.0 * Math.Cos(lat1 * Math.PI / 180.0);
+        return Math.Sqrt(dLat * dLat + dLon * dLon);
+    }
+
     private sealed class TrackedAircraft
     {
         public TrackedAircraft(DateTimeOffset lastSeenUtc) => LastSeenUtc = lastSeenUtc;
@@ -561,5 +576,6 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         public double HeadingDegrees { get; set; }
         public double GroundSpeedKnots { get; set; }
         public bool IsParked { get; set; }
+        public bool OnGround { get; set; }
     }
 }
