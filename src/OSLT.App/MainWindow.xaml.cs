@@ -314,7 +314,13 @@ public partial class MainWindow : Window
             {
                 if (_trafficManager is not null)
                 {
-                    var (lat, lon) = _injector.UserPosition ?? (51.4700, -0.4543);
+                    if (_injector.UserPosition is not { } userPos)
+                    {
+                        AppendLog("Waiting for MSFS aircraft position...");
+                        continue;
+                    }
+
+                    var (lat, lon) = userPos;
                     bounds = OSLT.Core.Models.BoundingBox.FromCenterAndRadiusNm(lat, lon, radiusNm);
                     var aircraft = await _trafficManager.UpdateTrafficWithDetailsAsync(
                         bounds,
