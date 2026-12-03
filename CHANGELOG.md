@@ -2,6 +2,10 @@
 
 All notable changes to **OSLT (Open Source Live Traffic)** are documented in this file.
 
+## [v1.4.1] - 2026-12-03
+### Added
+- Global unhandled exception handlers and `%APPDATA%\OSLT\crash.log` so startup/traffic errors are shown in a dialog instead of crashing silently.
+
 ## [v1.4.0] - 2026-12-03
 ### Added
 - **20 NM No-Spawn Zone & 90 NM Max Spawn Distance** to avoid short-final go-arounds and distant SimConnect rejections.
