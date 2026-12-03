@@ -255,10 +255,15 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             return Task.CompletedTask;
         }
 
+        int skippedGround = 0, skippedZone = 0, skippedNoRoute = 0, spawnedCount = 0;
+
         foreach (var state in aircraft)
         {
             if (state.OnGround || state.AltitudeFeet <= 100)
+            {
+                skippedGround++;
                 continue;
+            }
 
             if (_activeAircraft.TryGetValue(state.Icao24, out var tracked))
             {
@@ -299,7 +304,10 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                 {
                     double distNm = DistanceNm(userPos.Latitude, userPos.Longitude, state.Latitude, state.Longitude);
                     if (distNm < 20.0 || distNm > 90.0)
+                    {
+                        skippedZone++;
                         continue;
+                    }
                 }
 
                 var newTracked = new TrackedAircraft(state.TimestampUtc)
@@ -333,10 +341,17 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                         int flightNumber = 100 + (int)(requestId % 900);
                         OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) at {state.AltitudeFeet:N0} ft as '{title}'...");
                         SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, flightNumber, planPathNoExt, 0.35, false, requestId);
+                        spawnedCount++;
+                    }
+                    else
+                    {
+                        skippedNoRoute++;
                     }
                 }
             }
         }
+
+        OnLog?.Invoke($"Injection summary: spawned {spawnedCount}, skipped {skippedGround} ground/low, {skippedZone} outside 20-90 NM, {skippedNoRoute} no route.");
 
         if (_dispatchDelegate is not null)
         {
