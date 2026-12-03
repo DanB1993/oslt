@@ -2,8 +2,12 @@ name: Build and Release OSLT
 
 on:
   push:
+    branches:
+      - "feat/*"
+      - "fix/*"
     tags:
       - "v*"
+  pull_request:
   workflow_dispatch:
 
 permissions:
