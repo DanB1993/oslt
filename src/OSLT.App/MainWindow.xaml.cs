@@ -34,56 +34,67 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
-        SourceInitialized += (_, _) =>
+        try
         {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int useDarkMode = 1;
-            DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
-        };
-        LogListBox.ItemsSource = _logs;
-        TrafficDataGrid.ItemsSource = _trafficRows;
+            InitializeComponent();
+            SourceInitialized += (_, _) =>
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                int useDarkMode = 1;
+                DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
+            };
+            LogListBox.ItemsSource = _logs;
+            TrafficDataGrid.ItemsSource = _trafficRows;
 
-        _providers = new ITrafficProvider[]
+            _providers = new ITrafficProvider[]
+            {
+                new OpenSkyProvider(),
+                new AdsbLolProvider()
+            };
+
+            _settings = _settingsService.Load();
+
+            var providerItems = new object[]
+            {
+                new { Name = "All Free (OpenSky + adsb.lol)" },
+                _providers[0],
+                _providers[1]
+            };
+            ProviderComboBox.ItemsSource = providerItems;
+
+            int savedIndex = Array.FindIndex(providerItems, item =>
+                string.Equals(
+                    item is ITrafficProvider p ? p.Name : "All Free (OpenSky + adsb.lol)",
+                    _settings.SelectedProviderName,
+                    StringComparison.OrdinalIgnoreCase));
+            ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
+            RadiusTextBox.Text = _settings.SearchRadiusNm.ToString("F0");
+            IntervalTextBox.Text = _settings.PollingIntervalSeconds.ToString();
+            MaxActiveTextBox.Text = _settings.MaxActiveAircraft.ToString();
+            MaxParkedTextBox.Text = _settings.MaxParkedAircraft.ToString();
+            SpawnParkedCheckBox.IsChecked = _settings.SpawnParkedTraffic;
+            RouteEnrichmentCheckBox.IsChecked = _settings.EnableRouteEnrichment;
+            AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
+            VerboseLoggingCheckBox.IsChecked = _settings.VerboseLogging;
+            CommunityPathTextBox.Text = _settings.CustomCommunityPath ?? string.Empty;
+            OpenSkyIdTextBox.Text = _settings.OpenSkyClientId ?? string.Empty;
+            OpenSkySecretBox.Password = _settings.OpenSkyClientSecret ?? string.Empty;
+            var ver = GitHubUpdateService.CurrentVersion;
+            AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
+
+            AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
+            _ = LoadInstalledModelsAsync();
+            _ = CheckForUpdatesAsync();
+            _ = ShowChangelogIfUpdatedAsync();
+        }
+        catch (Exception ex)
         {
-            new OpenSkyProvider(),
-            new AdsbLolProvider()
-        };
-
-        _settings = _settingsService.Load();
-
-        var providerItems = new object[]
-        {
-            new { Name = "All Free (OpenSky + adsb.lol)" },
-            _providers[0],
-            _providers[1]
-        };
-        ProviderComboBox.ItemsSource = providerItems;
-
-        int savedIndex = Array.FindIndex(providerItems, item =>
-            string.Equals(
-                item is ITrafficProvider p ? p.Name : "All Free (OpenSky + adsb.lol)",
-                _settings.SelectedProviderName,
-                StringComparison.OrdinalIgnoreCase));
-        ProviderComboBox.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
-        RadiusTextBox.Text = _settings.SearchRadiusNm.ToString("F0");
-        IntervalTextBox.Text = _settings.PollingIntervalSeconds.ToString();
-        MaxActiveTextBox.Text = _settings.MaxActiveAircraft.ToString();
-        MaxParkedTextBox.Text = _settings.MaxParkedAircraft.ToString();
-        SpawnParkedCheckBox.IsChecked = _settings.SpawnParkedTraffic;
-        RouteEnrichmentCheckBox.IsChecked = _settings.EnableRouteEnrichment;
-        AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
-        VerboseLoggingCheckBox.IsChecked = _settings.VerboseLogging;
-        CommunityPathTextBox.Text = _settings.CustomCommunityPath ?? string.Empty;
-        OpenSkyIdTextBox.Text = _settings.OpenSkyClientId ?? string.Empty;
-        OpenSkySecretBox.Password = _settings.OpenSkyClientSecret ?? string.Empty;
-        var ver = GitHubUpdateService.CurrentVersion;
-        AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
-
-        AppendLog("OSLT ready. Scanning MSFS Community folders for AI models...");
-        _ = LoadInstalledModelsAsync();
-        _ = CheckForUpdatesAsync();
-        _ = ShowChangelogIfUpdatedAsync();
+            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OSLT");
+            System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "crash.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] MainWindow\n{ex}\n\n");
+            MessageBox.Show($"Startup error:\n\n{ex.Message}", "OSLT Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            throw;
+        }
     }
 
     private async Task ShowChangelogIfUpdatedAsync()
