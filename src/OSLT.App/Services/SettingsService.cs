@@ -12,9 +12,13 @@ public sealed class OsltSettings
     public int MaxParkedAircraft { get; set; } = 15;
     public bool EnableRouteEnrichment { get; set; } = true;
     public int MaxActiveAircraft { get; set; } = 50;
+    public double NoSpawnZoneNm { get; set; } = 20.0;
+    public double MaxSpawnDistanceNm { get; set; } = 90.0;
     public bool AutoStartTraffic { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public string? CustomCommunityPath { get; set; }
+    public string? OpenSkyClientId { get; set; }
+    public string? OpenSkyClientSecret { get; set; }
     public string? LastSeenVersion { get; set; }
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
