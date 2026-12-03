@@ -75,6 +75,8 @@ public partial class MainWindow : Window
         AutoStartCheckBox.IsChecked = _settings.AutoStartTraffic;
         VerboseLoggingCheckBox.IsChecked = _settings.VerboseLogging;
         CommunityPathTextBox.Text = _settings.CustomCommunityPath ?? string.Empty;
+        OpenSkyIdTextBox.Text = _settings.OpenSkyClientId ?? string.Empty;
+        OpenSkySecretBox.Password = _settings.OpenSkyClientSecret ?? string.Empty;
         var ver = GitHubUpdateService.CurrentVersion;
         AboutVersionText.Text = $"Version {ver.Major}.{ver.Minor}.{ver.Build}";
 
@@ -240,6 +242,8 @@ public partial class MainWindow : Window
         _settings.AutoStartTraffic = AutoStartCheckBox.IsChecked == true;
         _settings.VerboseLogging = VerboseLoggingCheckBox.IsChecked == true;
         _settings.CustomCommunityPath = string.IsNullOrWhiteSpace(CommunityPathTextBox.Text) ? null : CommunityPathTextBox.Text.Trim();
+        _settings.OpenSkyClientId = string.IsNullOrWhiteSpace(OpenSkyIdTextBox.Text) ? null : OpenSkyIdTextBox.Text.Trim();
+        _settings.OpenSkyClientSecret = string.IsNullOrWhiteSpace(OpenSkySecretBox.Password) ? null : OpenSkySecretBox.Password;
 
         if (ProviderComboBox.SelectedItem is ITrafficProvider selected && selected.RequiresApiKey)
             _settings.ApiKeys[selected.Name] = ApiKeyBox.Password;

@@ -15,6 +15,8 @@ public sealed class OsltSettings
     public bool AutoStartTraffic { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public string? CustomCommunityPath { get; set; }
+    public string? OpenSkyClientId { get; set; }
+    public string? OpenSkyClientSecret { get; set; }
     public string? LastSeenVersion { get; set; }
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
