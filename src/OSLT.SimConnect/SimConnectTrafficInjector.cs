@@ -255,10 +255,15 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             return Task.CompletedTask;
         }
 
+        int skippedGround = 0, skippedZone = 0, skippedNoRoute = 0, spawnedCount = 0;
+
         foreach (var state in aircraft)
         {
             if (state.OnGround || state.AltitudeFeet <= 100)
+            {
+                skippedGround++;
                 continue;
+            }
 
             if (_activeAircraft.TryGetValue(state.Icao24, out var tracked))
             {
@@ -268,6 +273,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                 tracked.AltitudeFeet = state.AltitudeFeet;
                 tracked.HeadingDegrees = state.HeadingDegrees;
                 tracked.GroundSpeedKnots = state.GroundSpeedKnots;
+                tracked.OnGround = state.OnGround;
                 if (tracked.SimObjectId != 0)
                 {
                     var data = new AircraftPositionData
@@ -294,6 +300,16 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
             }
             else
             {
+                if (UserPosition is { } userPos)
+                {
+                    double distNm = DistanceNm(userPos.Latitude, userPos.Longitude, state.Latitude, state.Longitude);
+                    if (distNm < 20.0 || distNm > 90.0)
+                    {
+                        skippedZone++;
+                        continue;
+                    }
+                }
+
                 var newTracked = new TrackedAircraft(state.TimestampUtc)
                 {
                     Latitude = state.Latitude,
@@ -322,12 +338,20 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
                     if (!string.IsNullOrWhiteSpace(state.Origin) && !string.IsNullOrWhiteSpace(state.Destination))
                     {
                         string planPathNoExt = EnsureFlightPlanFile(state.Origin, state.Destination, state.Latitude, state.Longitude, state.AltitudeFeet);
+                        int flightNumber = 100 + (int)(requestId % 900);
                         OnLog?.Invoke($"Spawning ATC flight {tailNumber} ({state.Origin}->{state.Destination}) at {state.AltitudeFeet:N0} ft as '{title}'...");
-                        SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, 100, planPathNoExt, 0.35, false, requestId);
+                        SimConnect_AICreateEnrouteATCAircraft(_hSimConnect, title, tailNumber, flightNumber, planPathNoExt, 0.35, false, requestId);
+                        spawnedCount++;
+                    }
+                    else
+                    {
+                        skippedNoRoute++;
                     }
                 }
             }
         }
+
+        OnLog?.Invoke($"Injection summary: spawned {spawnedCount}, skipped {skippedGround} ground/low, {skippedZone} outside 20-90 NM, {skippedNoRoute} no route.");
 
         if (_dispatchDelegate is not null)
         {
@@ -424,7 +448,7 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
 
         foreach (var kvp in _activeAircraft)
         {
-            if (kvp.Value.IsParked)
+            if (kvp.Value.IsParked || kvp.Value.OnGround)
                 continue;
 
             if (kvp.Value.LastSeenUtc < cutoffUtc && _activeAircraft.TryRemove(kvp.Key, out var removed))
@@ -550,6 +574,13 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         DisconnectAsync().GetAwaiter().GetResult();
     }
 
+    private static double DistanceNm(double lat1, double lon1, double lat2, double lon2)
+    {
+        double dLat = (lat2 - lat1) * 60.0;
+        double dLon = (lon2 - lon1) * 60.0 * Math.Cos(lat1 * Math.PI / 180.0);
+        return Math.Sqrt(dLat * dLat + dLon * dLon);
+    }
+
     private sealed class TrackedAircraft
     {
         public TrackedAircraft(DateTimeOffset lastSeenUtc) => LastSeenUtc = lastSeenUtc;
@@ -561,5 +592,6 @@ public sealed class SimConnectTrafficInjector : ITrafficInjector, IDisposable
         public double HeadingDegrees { get; set; }
         public double GroundSpeedKnots { get; set; }
         public bool IsParked { get; set; }
+        public bool OnGround { get; set; }
     }
 }
