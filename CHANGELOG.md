@@ -2,6 +2,17 @@
 
 All notable changes to **OSLT (Open Source Live Traffic)** are documented in this file.
 
+## [v1.4.0] - 2026-12-04
+### Added
+- **20 NM No-Spawn Zone & 90 NM Max Spawn Distance** to avoid short-final go-arounds and distant SimConnect rejections.
+- **Unique Flight Numbers** per aircraft in `AICreateEnrouteATCAircraft`.
+- **Injection Summary** log line (`spawned X, skipped Y ground/low, Z outside 20-90 NM, W no route`).
+- Automated `OSLT-win-x64.zip` artifact builds on `feat/*`, `fix/*`, and PRs.
+
+### Fixed
+- Protect `OnGround` / landed aircraft from being deleted mid-taxi.
+- Attach `_injector.OnLog` in `MainWindow` constructor so SimConnect logs always appear.
+
 ## [v1.3.0] - 2026-12-02
 ### Added
 - Dark-themed **What's New** changelog modal (`ChangelogWindow`) showing `CHANGELOG.md` after updating.
